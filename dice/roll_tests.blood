@@ -1,0 +1,5 @@
+namespace dice
+
+test "total soma os dois dados" {
+    assert Roll { first: 2, second: 5 }.total() == 7
+}

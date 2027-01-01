@@ -1,0 +1,6 @@
+namespace console
+
+/// Texto de uma jogada para o terminal.
+pub fn describe(r: dice.Roll) -> str {
+    "dado 1: ${r.first}\ndado 2: ${r.second}\ntotal: ${r.total()}\n"
+}

@@ -1,0 +1,16 @@
+namespace dice
+
+/// Uma jogada de dois dados.
+@derive(Copy)
+pub struct Roll {
+    pub first: u64
+    pub second: u64
+}
+
+pub fn Roll.total(r: Roll) -> u64 {
+    r.first + r.second
+}
+
+pub fn roll() -> Roll needs { std.sys.Random } fails { std.os.Errno } {
+    Roll { first: roll_die()?, second: roll_die()? }
+}

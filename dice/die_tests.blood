@@ -1,0 +1,11 @@
+namespace dice
+
+test "roll_die fica entre 1 e 6" {
+    provide { std.sys.Random.Live } {
+        for _ in 0..200 {
+            let d = roll_die()?
+            assert d >= 1
+            assert d <= 6
+        }
+    }
+}

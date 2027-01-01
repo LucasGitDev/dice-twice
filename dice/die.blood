@@ -1,0 +1,6 @@
+namespace dice
+
+/// Rola um d6: resultado de 1 a 6.
+pub fn roll_die() -> u64 needs { std.sys.Random } fails { std.os.Errno } {
+    std.rand.below(6)? + 1
+}
