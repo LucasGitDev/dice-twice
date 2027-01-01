@@ -24,8 +24,10 @@ pub fn main() {
         app.font(FONT_TEXT, "AvenirNext-DemiBold")
         let state = State {}
         while app.next(mut state, window, render, { (mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) -> () => {
-            if update(mut s, msg) is .Some(.Rolled { roll, .. }) {
-                if !s.muted { play(sounds, cue_for(roll)) }
+            match update(mut s, msg) {
+                .Some(.Rolled { roll, .. }) => { if !s.muted { play(sounds, cue_for(roll)) } },
+                .Some(.Bought { .. }) => { if !s.muted { play(sounds, .Buy) } },
+                _ => {},
             }
         } }) {}
     }

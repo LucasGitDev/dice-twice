@@ -21,3 +21,8 @@ test "cada resultado tem seu som" {
     assert cue_for(dice.Roll { faces: [3, 3, 0], count: 2 }) == Cue.Group
     assert cue_for(dice.Roll { faces: [6, 6, 6], count: 3 }) == Cue.Jackpot
 }
+
+test "compra tem seu proprio arquivo de som" {
+    assert sound_path("/tmp/x", Cue.Buy) == "/tmp/x/Cue.Buy.wav"
+    assert sound_path("/tmp/x", Cue.Plain) != sound_path("/tmp/x", Cue.Buy)
+}
