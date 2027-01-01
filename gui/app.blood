@@ -25,10 +25,8 @@ pub fn main() {
         let state = startup()
         while app.next(mut state, window, render, { (mut s: screen.State, move msg: screen.Msg, mut _cmds: ui.Cmds<screen.Msg>) -> () => {
             let event = screen.update(mut s, msg)
-            match event {
-                .Some(.Rolled { roll, .. }) => { if !s.muted { play(sounds, cue_for(roll)) } },
-                .Some(.Bought { .. }) => { if !s.muted { play(sounds, .Buy) } },
-                _ => {},
+            if !s.muted {
+                if screen.cue_of(event) is .Some(cue) { play(sounds, cue) }
             }
             persist(mut s, event)
         } }) {}

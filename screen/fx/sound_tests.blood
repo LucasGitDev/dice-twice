@@ -1,0 +1,14 @@
+namespace screen
+
+test "cada resultado tem seu som" {
+    assert cue_for(dice.Roll { faces: [2, 0, 0], count: 1 }) == Cue.Plain
+    assert cue_for(dice.Roll { faces: [6, 0, 0], count: 1 }) == Cue.High
+    assert cue_for(dice.Roll { faces: [3, 3, 0], count: 2 }) == Cue.Group
+    assert cue_for(dice.Roll { faces: [6, 6, 6], count: 3 }) == Cue.Jackpot
+}
+
+test "so rolagem e compra tem som" {
+    assert cue_of(.Some(dice.Event.Bought { upgrade: dice.Upgrade.Launcher, level: 1 })) == .Some(Cue.Buy)
+    assert cue_of(.Some(dice.Event.RollFailed)).is_none()
+    assert cue_of(.None).is_none()
+}

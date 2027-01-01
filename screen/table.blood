@@ -55,10 +55,6 @@ fn notice_text(n: Notice) -> str {
     }
 }
 
-fn hint_text(s: State) -> str {
-    if !s.sound { "Espaço rola" } else if s.muted { "Espaço rola · M liga o som" } else { "Espaço rola · M silencia" }
-}
-
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     let rolling = tumbling(s)
     let special = !rolling && match s.game.last {
@@ -124,9 +120,9 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             if s.game.launcher > 0 { launcher_progress(mut v, s) }
         }
         v.key(ui.KeyIn.Space, ui.Mods {}, .Roll)
-        if s.sound { v.key(ui.KeyIn.Char { ch: 'm' }, ui.Mods {}, .Mute) }
+        v.key(ui.KeyIn.Char { ch: 'm' }, ui.Mods {}, .Mute)
 
-        label(mut v, "hint", hint_text(s), body(14.0), muted())
+        label(mut v, "hint", if s.muted { "Espaço rola · M liga o som" } else { "Espaço rola · M silencia" }, body(14.0), muted())
     }
 }
 

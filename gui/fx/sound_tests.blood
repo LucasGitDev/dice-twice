@@ -1,13 +1,6 @@
 namespace gui
 
-test "cada resultado tem seu som" {
-    assert cue_for(dice.Roll { faces: [2, 0, 0], count: 1 }) == Cue.Plain
-    assert cue_for(dice.Roll { faces: [6, 0, 0], count: 1 }) == Cue.High
-    assert cue_for(dice.Roll { faces: [3, 3, 0], count: 2 }) == Cue.Group
-    assert cue_for(dice.Roll { faces: [6, 6, 6], count: 3 }) == Cue.Jackpot
-}
-
 test "compra tem seu proprio arquivo de som" {
-    assert sound_path("/tmp/x", Cue.Buy) == "/tmp/x/Cue.Buy.wav"
-    assert sound_path("/tmp/x", Cue.Plain) != sound_path("/tmp/x", Cue.Buy)
+    assert sound_path("/tmp/x", screen.Cue.Buy) == "/tmp/x/Cue.Buy.wav"
+    assert sound_path("/tmp/x", screen.Cue.Plain) != sound_path("/tmp/x", screen.Cue.Buy)
 }

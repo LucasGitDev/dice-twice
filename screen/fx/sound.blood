@@ -1,0 +1,52 @@
+namespace screen
+
+@derive(Copy, Eq, Show)
+pub enum Cue { Plain, High, Group, Jackpot, Buy }
+
+/// Efeito de um acontecimento do jogo, se ele tiver um.
+pub fn cue_of(event: Option<dice.Event>) -> Option<Cue> {
+    match event {
+        .Some(.Rolled { roll, .. }) => .Some(cue_for(roll)),
+        .Some(.Bought { .. }) => .Some(.Buy),
+        _ => .None,
+    }
+}
+
+pub fn cue_for(r: dice.Roll) -> Cue {
+    if r.largest_group() >= 2 {
+        if r.count_of(6) >= 2 { .Jackpot } else { .Group }
+    } else if is_special(r) {
+        .High
+    } else {
+        .Plain
+    }
+}
+
+/// Sintetiza um efeito: madeira enquanto os dados rolam, baque quando param.
+fn synth(cue: Cue) -> audio.Buffer {
+    let track = audio.sfx.Track.new(audio.ms_to_ns(1200.0), audio.SR)
+    if cue is .Buy {
+        // Compra: dois tinidos curtos e claros, sem madeira.
+        track.chime(audio.ms_to_ns(0.0), 1320.0, 160.0, 0.2, 0.0, 0.5)
+        track.chime(audio.ms_to_ns(70.0), 1760.0, 200.0, 0.2, 0.0, 0.4)
+        return track.master_clean(-18.0, -1.5)
+    }
+    track.clack(0, 7, 260.0, 0.0, 0.7)
+    track.stamp_thunk(audio.ms_to_ns(280.0), 0.0, 0.8)
+    if cue is .High {
+        track.chime(audio.ms_to_ns(320.0), 880.0, 300.0, 0.3, 0.0, 0.5)
+    }
+    if cue is .Group | .Jackpot {
+        track.chime(audio.ms_to_ns(320.0), 660.0, 300.0, 0.3, -0.2, 0.5)
+        track.chime(audio.ms_to_ns(430.0), 990.0, 420.0, 0.3, 0.2, 0.5)
+    }
+    if cue is .Jackpot {
+        track.cha_ching(audio.ms_to_ns(560.0), 0.7)
+    }
+    track.master_clean(-18.0, -1.5)
+}
+
+/// O efeito como arquivo WAV: o desktop grava em disco, o navegador decodifica na memória.
+pub fn wav(cue: Cue) -> Vec<u8> fails { audio.Error } {
+    audio.encode_wav_i16(synth(cue))?
+}
