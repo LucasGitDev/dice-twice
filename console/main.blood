@@ -2,7 +2,6 @@ namespace console
 
 pub fn main() fails { std.sys.IoError, std.os.Errno } {
     provide { std.sys.Host } {
-        let roll = dice.roll()?
-        std.sys.Stdio.write_out(describe(roll))?
+        play()?
     }
 }

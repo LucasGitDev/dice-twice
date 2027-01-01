@@ -1,0 +1,17 @@
+namespace console
+
+test "cada Enter rola uma vez e q encerra" {
+    provide { std.sys.Stdio.Capture, std.sys.Random.Fixed } {
+        std.sys.Stdio.Capture.feed_text("\n\nq\n\n")
+        play()?
+        let out = std.sys.Stdio.Capture.stdout_text()?
+        assert out.split("total:").len() == 3
+    }
+}
+
+test "fim da entrada encerra sem rolar" {
+    provide { std.sys.Stdio.Capture, std.sys.Random.Fixed } {
+        play()?
+        assert std.sys.Stdio.Capture.stdout_text()? == "Enter rola, q sai.\n"
+    }
+}

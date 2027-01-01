@@ -1,0 +1,32 @@
+namespace console
+
+/// `q` sozinho na linha sai do jogo. Aceita o `\r` do Windows.
+fn is_quit(line: [u8]) -> bool {
+    let q: u8 = 113
+    let cr: u8 = 13
+    match line.len() {
+        1 => line[0] == q,
+        2 => line[0] == q && line[1] == cr,
+        _ => false,
+    }
+}
+
+/// Cada Enter rola os dados. Termina com `q` ou fim da entrada (Ctrl+D).
+pub fn play() needs { std.sys.Stdio, std.sys.Random } fails { std.sys.IoError, std.os.Errno } {
+    std.sys.Stdio.write_out("Enter rola, q sai.\n")?
+    let newline: u8 = 10
+    let line: Vec<u8> = []
+    while true {
+        let input = std.bytes.Bytes.new()
+        if std.sys.Stdio.read_in(mut input)? == 0 { return }
+        for byte in input.view_of() {
+            if byte != newline {
+                line.push(byte)
+            } else {
+                if is_quit(line.view_of()) { return }
+                std.sys.Stdio.write_out(describe(dice.roll()?))?
+                line.clear()
+            }
+        }
+    }
+}
