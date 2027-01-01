@@ -12,6 +12,8 @@ pub struct State {
     pub game: dice.Game = dice.Game {}
     pub anim_ms: u64 = ANIM_MS
     pub muted: bool = false
+    /// A versão web ainda não tem som.
+    pub sound: bool = true
     pub failed: bool = false
     pub save_dir: str = ""
     pub save_blocked: bool = false

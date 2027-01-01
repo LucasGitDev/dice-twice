@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12352a">
+<title>Dice Twice</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Cores do DESIGN.md: felt, felt-deep, text, text-muted, danger. */
+  html,body{margin:0;height:100%;background:#0c251d;color:#edf3ef;
+    font:16px "Avenir Next",Avenir,"Nunito Sans","Segoe UI",sans-serif}
+  body{display:flex;overflow:auto}
+  /* O jogo tem tamanho fixo (1040x720) e encolhe para caber, até 75%: abaixo disso o texto
+     fica ilegível, então a página rola. */
+  #stage{flex:none;margin:auto;position:relative;overflow:hidden;background:#12352a}
+  #fit{position:absolute;top:0;left:0;width:1040px;height:720px;transform-origin:0 0}
+  #surface{position:relative;z-index:1;width:1040px;height:720px}
+  #surface canvas,#access,#access button{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #access button{background:none;border:0;padding:0;color:transparent}
+  #loading[hidden]{display:none}
+  #loading{position:absolute;inset:0;display:grid;place-items:center;color:#a9c2b5}
+  #error{position:fixed;left:16px;right:16px;bottom:16px;margin:0;padding:16px;z-index:2;
+    border:2px solid #f2a08c;border-radius:12px;background:#0c251d;color:#f2a08c}
+  #error::before{content:"Não foi possível abrir o jogo neste navegador."}
+</style>
+<div id="stage">
+  <div id="fit">
+    <div id="loading">Carregando…</div>
+    <div id="surface" data-height="720" data-capture-scroll="true"><canvas id="back"></canvas><canvas id="labels"></canvas><div id="access"></div></div>
+  </div>
+</div>
+<p id="error" role="alert" hidden></p>
+<noscript><p>Dice Twice precisa de JavaScript.</p></noscript>
+<script>
+  function fit() {
+    var s = Math.max(0.75, Math.min(1, innerWidth / 1040, innerHeight / 720))
+    document.getElementById('fit').style.transform = 'scale(' + s + ')'
+    var stage = document.getElementById('stage')
+    stage.style.width = 1040 * s + 'px'
+    stage.style.height = 720 * s + 'px'
+  }
+  addEventListener('resize', fit)
+  fit()
+
+  // O host não avisa quando termina: o primeiro botão em #access marca o jogo de pé.
+  var loading = document.getElementById('loading'), error = document.getElementById('error')
+  new MutationObserver(function (_, observer) { loading.remove(); observer.disconnect() })
+    .observe(document.getElementById('access'), { childList: true })
+  // Em falha, o detalhe técnico vai para o console e a tela fica só com a frase em português.
+  new MutationObserver(function () {
+    if (!error.textContent) return
+    console.error(error.textContent)
+    error.textContent = ''
+    loading.hidden = true
+  }).observe(error, { childList: true })
+</script>
+<script type="module" src="host.js"></script>
+</html>

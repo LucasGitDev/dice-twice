@@ -1,0 +1,61 @@
+namespace web
+
+const MS: u64 = 1000000
+
+fn send(mut app: App, msg: screen.Msg) {
+    let cmds: ui.Cmds<screen.Msg> = ui.Cmds.new()
+    let _ = app.handle(msg, move cmds)
+}
+
+test "rolar agenda o relogio e o tique credita o tempo que passou" {
+    let app = App.new(false)
+    app.clock(1000 * MS)
+    send(mut app, .Roll)
+    assert app.ticking
+    assert app.state.anim_ms == 0
+    app.clock(1040 * MS)
+    send(mut app, .Frame { ms: 0 })
+    assert app.state.anim_ms == 40
+}
+
+test "lancador rola sozinho mesmo com o navegador atrasando os tiques" {
+    let app = App.new(false)
+    app.state.game.launcher = 1
+    app.clock(0)
+    send(mut app, .Mute)
+    app.clock(10000 * MS)
+    send(mut app, .Frame { ms: 0 })
+    assert app.state.game.rolls == 1
+    assert app.ticking
+}
+
+test "sem animacao nem lancador o relogio para" {
+    let app = App.new(false)
+    send(mut app, .Roll)
+    app.clock(2000 * MS)
+    send(mut app, .Frame { ms: 0 })
+    assert !app.ticking
+}
+
+test "rolagens seguidas variam as faces" {
+    let app = App.new(false)
+    let seen = [false; 6]
+    for i in 1..=60 {
+        app.clock(i * 1000 * MS)
+        send(mut app, .Roll)
+        if app.state.game.last is .Some(r) { seen[r.faces[0] - 1] = true }
+        app.clock(i * 1000 * MS + 600 * MS)
+        send(mut app, .Frame { ms: 0 })
+    }
+    for face in 0..6 { assert seen[face] }
+}
+
+test "versao web nao promete som" {
+    assert !App.new(false).state.sound
+}
+
+test "movimento reduzido: rolagem ja assentada, sem animacao" {
+    let app = App.new(true)
+    send(mut app, .Roll)
+    assert app.state.anim_ms == screen.ANIM_MS
+}

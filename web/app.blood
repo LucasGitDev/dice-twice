@@ -1,0 +1,66 @@
+namespace web
+
+/// Intervalo pedido ao navegador entre tiques. O tempo creditado é o que passou de fato.
+const TICK_MS: u64 = 16
+const NS_PER_MS: u64 = 1000000
+
+/// O jogo mais o que o navegador não dá de graça: relógio e sorte.
+pub struct App {
+    pub state: screen.State
+    pub now_ns: u64 = 0
+    /// Instante até onde o tempo já foi creditado no jogo.
+    pub credited_ns: u64 = 0
+    /// Há um tique agendado.
+    pub ticking: bool = false
+    pub seed: u64 = 0
+    /// `prefers-reduced-motion`: a rolagem aparece já assentada.
+    pub reduced: bool = false
+}
+
+pub fn App.new(reduced: bool) -> App {
+    let state = screen.State {}
+    state.sound = false
+    App { state: move state, reduced }
+}
+
+/// Registra o instante do evento. Os instantes dos cliques alimentam a semente: basta para um
+/// jogo sem aposta, não serve para segredo.
+pub fn App.clock(mut app: App, now_ns: u64) {
+    app.now_ns = std.num.max<u64>(app.now_ns, now_ns)
+    let mixer = std.rand.seeded(app.seed ^ now_ns)
+    app.seed = mixer.next()
+}
+
+/// Aplica a mensagem e mantém o relógio rodando enquanto houver animação ou lançador.
+pub fn App.handle(mut app: App, msg: screen.Msg, move cmds: ui.Cmds<screen.Msg>) -> ui.Cmds<screen.Msg> {
+    let applied = match msg {
+        .Frame { .. } => {
+            let ms = (app.now_ns - app.credited_ns) / NS_PER_MS
+            app.credited_ns += ms * NS_PER_MS
+            app.ticking = false
+            screen.Msg.Frame { ms }
+        },
+        _ => msg,
+    }
+    // A semente anda a cada mensagem: a mesma sorte não se repete na rolagem seguinte.
+    let mixer = std.rand.seeded(app.seed)
+    app.seed = mixer.next()
+    provide { std.sys.Random.Seeded(app.seed, Atomic<u64>.new(0)) } {
+        let _ = screen.update(mut app.state, applied)
+    }
+    if app.reduced { app.state.anim_ms = screen.ANIM_MS }
+    if !app.ticking && screen.frame_ms(app.state) is .Some(_) {
+        if !(msg is .Frame { .. }) { app.credited_ns = app.now_ns }
+        app.ticking = true
+        cmds.after(std.time.millis(TICK_MS.to_i64()), screen.Msg.Frame { ms: TICK_MS })
+    }
+    cmds
+}
+
+fn view(app: App, mut v: ui.View<screen.Msg>) {
+    screen.root(app.state, mut v)
+}
+
+fn on(mut app: App, move msg: screen.Msg, move cmds: ui.Cmds<screen.Msg>) -> ui.Cmds<screen.Msg> {
+    app.handle(msg, move cmds)
+}

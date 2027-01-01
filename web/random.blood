@@ -1,0 +1,11 @@
+namespace web
+
+/// Sorte no navegador: `wasm32-unknown-unknown` não tem sistema operacional para pedir bytes.
+/// `draws` avança a cada pedido, então dois dados da mesma rolagem não saem iguais por repetição.
+pub layer std.sys.Random.Seeded(seed: u64, draws: Atomic<u64>): std.sys.Random {
+    fn bytes(n: u64) -> Vec<u8> fails { std.os.Errno } {
+        let turn = draws.fetch_add(1, .Relaxed)
+        let mixer = std.rand.seeded(seed ^ turn)
+        std.rand.stream_bytes(mixer.next(), n)
+    }
+}

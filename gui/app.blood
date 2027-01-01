@@ -12,10 +12,7 @@ fn window(s: screen.State, mut sh: ui.app.Shell<Win, screen.Msg>) {
 }
 
 fn render(_w: Win, s: screen.State, mut v: ui.View<screen.Msg>) {
-    v.row("raiz", ui.Box { h: ui.Sizing.Fill }) { mut v =>
-        screen.draw(s, mut v)
-        screen.draw_shop(s, mut v)
-    }
+    screen.root(s, mut v)
 }
 
 pub fn main() {
