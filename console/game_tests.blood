@@ -1,17 +1,38 @@
 namespace console
 
-test "cada Enter rola uma vez e q encerra" {
-    provide { std.sys.Stdio.Capture, std.sys.Random.Fixed } {
-        std.sys.Stdio.Capture.feed_text("\n\nq\n\n")
-        play()?
-        let out = std.sys.Stdio.Capture.stdout_text()?
-        assert out.split("total:").len() == 3
+test "Enter rola na hora" {
+    provide { std.sys.Stdio.Capture, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Poll.Test } {
+        let poll = std.sys.Poll.open()?
+        std.sys.Poll.register(mut poll, STDIN, std.sys.Token { raw: 0 }, std.sys.Interest.of(.Readable))?
+        std.sys.test_poll_ready(mut poll, STDIN, std.sys.ReadySet.of(.Readable))?
+        std.sys.Stdio.Capture.feed_text("\n")
+        let game = Game.new()
+        assert step(mut poll, mut game)?
+        assert std.sys.Stdio.Capture.stdout_text()?.starts_with("[manual]\n")
+        std.sys.Poll.close(mut poll)?
     }
 }
 
-test "fim da entrada encerra sem rolar" {
-    provide { std.sys.Stdio.Capture, std.sys.Random.Fixed } {
-        play()?
-        assert std.sys.Stdio.Capture.stdout_text()? == "Enter rola, q sai.\n"
+test "tempo vencido rola sozinho" {
+    provide { std.sys.Stdio.Capture, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Poll.Test } {
+        let poll = std.sys.Poll.open()?
+        let game = Game.new()
+        std.sys.Clock.Test.advance(std.time.seconds(10))
+        assert step(mut poll, mut game)?
+        assert std.sys.Stdio.Capture.stdout_text()?.starts_with("[auto]\n")
+        std.sys.Poll.close(mut poll)?
+    }
+}
+
+test "q encerra sem rolar" {
+    provide { std.sys.Stdio.Capture, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Poll.Test } {
+        let poll = std.sys.Poll.open()?
+        std.sys.Poll.register(mut poll, STDIN, std.sys.Token { raw: 0 }, std.sys.Interest.of(.Readable))?
+        std.sys.test_poll_ready(mut poll, STDIN, std.sys.ReadySet.of(.Readable))?
+        std.sys.Stdio.Capture.feed_text("q\n")
+        let game = Game.new()
+        assert !step(mut poll, mut game)?
+        assert std.sys.Stdio.Capture.stdout_text()? == ""
+        std.sys.Poll.close(mut poll)?
     }
 }

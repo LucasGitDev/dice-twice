@@ -1,5 +1,17 @@
 namespace console
 
+const STDIN: i32 = 0
+
+/// O que o jogo lembra entre uma espera e outra.
+struct Game {
+    timer: std.time.Timer
+    line: Vec<u8>
+}
+
+fn Game.new() -> Game needs { std.sys.Clock } {
+    Game { timer: std.time.Timer.start(), line: [] }
+}
+
 /// `q` sozinho na linha sai do jogo. Aceita o `\r` do Windows.
 fn is_quit(line: [u8]) -> bool {
     let q: u8 = 113
@@ -11,22 +23,50 @@ fn is_quit(line: [u8]) -> bool {
     }
 }
 
-/// Cada Enter rola os dados. Termina com `q` ou fim da entrada (Ctrl+D).
-pub fn play() needs { std.sys.Stdio, std.sys.Random } fails { std.sys.IoError, std.os.Errno } {
-    std.sys.Stdio.write_out("Enter rola, q sai.\n")?
+fn show_roll(source: str) needs { std.sys.Stdio, std.sys.Random } fails { std.sys.IoError, std.os.Errno } {
+    std.sys.Stdio.write_out("[$source]\n")?
+    std.sys.Stdio.write_out(describe(dice.roll()?))?
+}
+
+/// Lê o que chegou no teclado. Devolve `false` quando o jogo deve terminar.
+fn read_keys(mut game: Game) -> bool needs { std.sys.Stdio, std.sys.Random } fails { std.sys.IoError, std.os.Errno } {
     let newline: u8 = 10
-    let line: Vec<u8> = []
-    while true {
-        let input = std.bytes.Bytes.new()
-        if std.sys.Stdio.read_in(mut input)? == 0 { return }
-        for byte in input.view_of() {
-            if byte != newline {
-                line.push(byte)
-            } else {
-                if is_quit(line.view_of()) { return }
-                std.sys.Stdio.write_out(describe(dice.roll()?))?
-                line.clear()
-            }
+    let input = std.bytes.Bytes.new()
+    if std.sys.Stdio.read_in(mut input)? == 0 { return false }
+    for byte in input.view_of() {
+        if byte != newline {
+            game.line.push(byte)
+        } else {
+            if is_quit(game.line.view_of()) { return false }
+            show_roll("manual")?
+            game.line.clear()
         }
     }
+    true
+}
+
+/// Uma volta do jogo: rola sozinho se o tempo venceu, senão espera o teclado
+/// só pelo tempo que falta. Devolve `false` quando o jogo deve terminar.
+fn step(mut poll: std.sys.Poller, mut game: Game) -> bool needs { std.sys.Stdio, std.sys.Random, std.sys.Clock, std.sys.Poll } fails { std.sys.IoError, std.os.Errno } {
+    let elapsed = game.timer.elapsed_ns()
+    if elapsed >= dice.AUTO_INTERVAL_NS {
+        show_roll("auto")?
+        game.timer = std.time.Timer.start()
+        return true
+    }
+    let ready = Vec.with_capacity(std.sys.POLL_BATCH)
+    if std.sys.Poll.wait(mut poll, mut ready, .Some(dice.AUTO_INTERVAL_NS - elapsed))? == 0 {
+        return true
+    }
+    read_keys(mut game)?
+}
+
+/// Rola sozinho de tempos em tempos; Enter rola na hora. Termina com `q` ou Ctrl+D.
+pub fn play() needs { std.sys.Stdio, std.sys.Random, std.sys.Clock, std.sys.Poll } fails { std.sys.IoError, std.os.Errno } {
+    let poll = std.sys.Poll.open()?
+    std.sys.Poll.register(mut poll, STDIN, std.sys.Token { raw: 0 }, std.sys.Interest.of(.Readable))?
+    std.sys.Stdio.write_out("Rola sozinho a cada 10s. Enter rola agora, q sai.\n")?
+    let game = Game.new()
+    while step(mut poll, mut game)? {}
+    std.sys.Poll.close(mut poll)?
 }

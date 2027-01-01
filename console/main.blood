@@ -1,7 +1,7 @@
 namespace console
 
 pub fn main() fails { std.sys.IoError, std.os.Errno } {
-    provide { std.sys.Host } {
+    provide { std.sys.SystemStdio, std.sys.Random.Live, std.sys.Clock.Live, std.sys.Poll.Live } {
         play()?
     }
 }
