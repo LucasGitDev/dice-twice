@@ -1,7 +1,7 @@
 # PRODUCT.md — Dice Twice
 
 ## Público
-- O próprio autor, explorando a linguagem Blood. Desktop (macOS). Simplicidade acima de polimento.
+- O próprio autor, explorando a linguagem Blood. Desktop (macOS) e navegador de desktop. Simplicidade acima de polimento.
 
 ## Problema → Valor
 - Jogo de dados estilo tycoon: rolar é grátis, o resultado é a recompensa.
@@ -18,6 +18,9 @@
 3. Dados extras. (feito)
 4. Viciar e bônus por face. (feito)
 5. Salvar progresso. (feito)
+6. Versão web no GitHub Pages: rolar, loja e lançador. (feito)
+7. Web: salvar no navegador.
+8. Web: som e acabamento.
 
 ## Tom de voz
 - Direto, em português. Sem hype, sem jargão de cassino.
