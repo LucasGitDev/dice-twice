@@ -17,7 +17,7 @@
 2. Loja: lançador e velocidade. (feito)
 3. Dados extras. (feito)
 4. Viciar e bônus por face. (feito)
-5. Salvar progresso.
+5. Salvar progresso. (feito)
 
 ## Tom de voz
 - Direto, em português. Sem hype, sem jargão de cassino.
