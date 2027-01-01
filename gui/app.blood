@@ -25,13 +25,15 @@ pub fn main() {
         defer app.close()
         app.font(FONT_DISPLAY, "Rockwell-Bold")
         app.font(FONT_TEXT, "AvenirNext-DemiBold")
-        let state = State {}
+        let state = startup()
         while app.next(mut state, window, render, { (mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) -> () => {
-            match update(mut s, msg) {
+            let event = update(mut s, msg)
+            match event {
                 .Some(.Rolled { roll, .. }) => { if !s.muted { play(sounds, cue_for(roll)) } },
                 .Some(.Bought { .. }) => { if !s.muted { play(sounds, .Buy) } },
                 _ => {},
             }
+            persist(mut s, event)
         } }) {}
     }
 }

@@ -3,12 +3,19 @@ namespace gui
 @derive(Copy, Eq, Show)
 pub enum Msg { Roll, Frame { ms: u64 }, Mute, Buy { upgrade: dice.Upgrade } }
 
-/// Estado da janela: o jogo mais o que é só de apresentação.
+/// Aviso de salvamento mostrado no lugar do erro de sorteio. `Clear` não mostra nada.
+@derive(Copy, Eq, Show)
+pub enum Notice { Clear, LoadFailed, NoBackup, SaveFailed }
+
+/// Estado da janela: o jogo mais o que é só de apresentação. `save_dir` vazio não grava nada.
 pub struct State {
     game: dice.Game = dice.Game {}
     anim_ms: u64 = ANIM_MS
     muted: bool = false
     failed: bool = false
+    save_dir: str = ""
+    save_blocked: bool = false
+    notice: Notice = Notice.Clear
 }
 
 /// Uma rolagem, manual ou do lançador, reinicia a animação; falha mostra o aviso.

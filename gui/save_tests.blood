@@ -1,0 +1,113 @@
+namespace gui
+
+// Tudo aqui roda em memória (MemFs): nunca toca o HOME de verdade.
+
+fn buy_launcher() -> Option<dice.Event> {
+    .Some(dice.Event.Bought { upgrade: dice.Upgrade.Launcher, level: 1 })
+}
+
+test "sem arquivo: jogo novo e nenhum aviso" {
+    provide { std.sys.MemFs } {
+        let s = load("/mem/dice")
+        assert s.notice is .Clear
+        assert !s.save_blocked
+        assert s.game.coins == 0
+        assert !std.sys.Fs.exists("/mem/dice/save.json")?
+    }
+}
+
+test "arquivo valido: carrega o progresso salvo" {
+    provide { std.sys.MemFs } {
+        let g = dice.Game {}
+        g.coins = 4321
+        g.dice = 2
+        g.speed = 3
+        std.sys.Fs.make_dir_all("/mem/dice")?
+        std.sys.write_text("/mem/dice/save.json", g.save_text())?
+        let s = load("/mem/dice")
+        assert s.notice is .Clear
+        assert s.game.coins == 4321
+        assert s.game.dice == 2
+        assert s.game.speed == 3
+    }
+}
+
+test "arquivo corrompido: jogo novo com aviso, original preservado na copia" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/mem/dice")?
+        std.sys.write_text("/mem/dice/save.json", "{isto nao e json")?
+        let s = load("/mem/dice")
+        assert s.notice is .LoadFailed
+        assert !s.save_blocked
+        assert s.game.coins == 0
+        assert std.sys.Fs.read_text("/mem/dice/save.json.bak")? == "{isto nao e json"
+        // A primeira gravacao troca o arquivo; a copia continua com o original.
+        s.game.coins = 50
+        persist(mut s, buy_launcher())
+        assert s.notice is .Clear
+        assert std.sys.Fs.read_text("/mem/dice/save.json.bak")? == "{isto nao e json"
+        let again = load("/mem/dice")
+        assert again.notice is .Clear
+        assert again.game.coins == 50
+    }
+}
+
+test "copia anterior nunca e trocada: a nova vai para outro nome" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/mem/dice")?
+        std.sys.write_text("/mem/dice/save.json.bak", "copia antiga")?
+        std.sys.write_text("/mem/dice/save.json", "{ruim")?
+        let s = load("/mem/dice")
+        assert s.notice is .LoadFailed
+        assert std.sys.Fs.read_text("/mem/dice/save.json.bak")? == "copia antiga"
+        assert std.sys.Fs.read_text("/mem/dice/save.json.bak2")? == "{ruim"
+    }
+}
+
+test "arquivo ilegivel sem copia possivel: nada e salvo nesta sessao" {
+    provide { std.sys.MemFs } {
+        // `save.json` é uma pasta: não dá para ler nem copiar.
+        std.sys.Fs.make_dir_all("/mem/dice/save.json")?
+        let s = load("/mem/dice")
+        assert s.notice is .NoBackup
+        assert s.save_blocked
+        persist(mut s, buy_launcher())
+        assert s.notice is .NoBackup
+        assert std.sys.Fs.exists("/mem/dice/save.json")?
+    }
+}
+
+test "rolar e comprar gravam; e o proximo inicio carrega o que foi gravado" {
+    provide { std.sys.MemFs } {
+        let s = load("/mem/dice")
+        s.game.coins = 700
+        s.game.launcher = 1
+        persist(mut s, buy_launcher())
+        assert s.notice is .Clear
+        let again = load("/mem/dice")
+        assert again.game.coins == 700
+        assert again.game.launcher == 1
+    }
+}
+
+test "evento que nao muda o progresso nao grava" {
+    provide { std.sys.MemFs } {
+        let s = load("/mem/dice")
+        persist(mut s, .Some(dice.Event.Refused { upgrade: dice.Upgrade.Launcher, status: dice.Status.TooExpensive }))
+        persist(mut s, .None)
+        assert !std.sys.Fs.exists("/mem/dice/save.json")?
+    }
+}
+
+test "falha ao gravar mostra aviso e nao trava o jogo" {
+    provide { std.sys.MemFs } {
+        // A pasta do progresso é um arquivo comum: criar a pasta falha.
+        std.sys.Fs.make_dir_all("/mem")?
+        std.sys.write_text("/mem/arquivo", "x")?
+        let s = State { save_dir: "/mem/arquivo" }
+        persist(mut s, buy_launcher())
+        assert s.notice is .SaveFailed
+        assert !s.save_blocked
+        assert s.game.coins == 0
+    }
+}

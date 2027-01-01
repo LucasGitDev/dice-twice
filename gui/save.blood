@@ -1,0 +1,110 @@
+namespace gui
+
+/// Pasta do progresso: `$HOME/Library/Application Support/Dice Twice`. Sem `HOME`, `None`.
+pub fn save_dir() -> Option<str> needs { std.sys.Env } {
+    match std.sys.Env.var("HOME") {
+        .Some(home) => .Some("$home/Library/Application Support/Dice Twice"),
+        .None => .None,
+    }
+}
+
+fn save_file(dir: str) -> str {
+    "$dir/save.json"
+}
+
+/// Existe o arquivo? Se não dá para saber, responde que sim: assim ele é tratado como
+/// ilegível, com cópia antes de qualquer gravação, e nunca sobrescrito às cegas.
+fn file_present(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch {
+        std.sys.IoError { .. } => true,
+    }
+}
+
+/// Texto do arquivo, ou `None` se não dá para ler (inclui UTF-8 inválido).
+fn read_file(path: str) -> Option<str> needs { std.sys.Fs } {
+    try { .Some(std.sys.Fs.read_text(path)?) } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } => .None,
+    }
+}
+
+/// Jogo do arquivo, ou `None` se ele não carrega.
+fn read_game(path: str) -> Option<dice.Game> needs { std.sys.Fs } {
+    match read_file(path) {
+        .Some(text) => dice.load_text(text).ok(),
+        .None => .None,
+    }
+}
+
+/// Copia o arquivo para um nome livre (`.bak`, `.bak2`, ...) antes de ser sobrescrito.
+/// Nunca troca uma cópia anterior. Devolve `false` se a cópia falhar.
+fn keep_copy(path: str) -> bool needs { std.sys.Fs } {
+    try {
+        let target = "$path.bak"
+        let n: u64 = 2
+        while std.sys.Fs.exists(target)? {
+            target = "$path.bak$n"
+            n += 1
+        }
+        let _ = std.sys.Fs.copy_file(path, target)?
+        true
+    } catch {
+        std.sys.IoError { .. } => false,
+    }
+}
+
+/// Estado de partida a partir do progresso em `dir`.
+/// Sem arquivo: jogo novo, em silêncio. Ilegível ou inválido: jogo novo com aviso, e o
+/// original vai para uma cópia. Se a cópia falhar, nada é salvo nesta sessão.
+pub fn load(dir: str) -> State needs { std.sys.Fs } {
+    let s = State { save_dir: dir.clone() }
+    let file = save_file(dir)
+    if !file_present(file) { return s }
+    match read_game(file) {
+        .Some(game) => { s.game = game },
+        .None => {
+            s.notice = Notice.LoadFailed
+            if !keep_copy(file) {
+                s.save_blocked = true
+                s.notice = Notice.NoBackup
+            }
+        },
+    }
+    s
+}
+
+/// Estado de partida: lê o progresso em `$HOME`. Sem `HOME`, o jogo roda sem salvar.
+pub fn startup() -> State needs { std.sys.Env, std.sys.Fs } {
+    match save_dir() {
+        .Some(dir) => load(dir),
+        .None => {
+            let s = State {}
+            s.save_blocked = true
+            s.notice = Notice.SaveFailed
+            s
+        },
+    }
+}
+
+/// Só rolar e comprar mudam o progresso.
+fn changes_progress(event: Option<dice.Event>) -> bool {
+    match event {
+        .Some(.Rolled { .. }) | .Some(.Bought { .. }) => true,
+        _ => false,
+    }
+}
+
+/// Grava o progresso depois de uma rolagem ou compra. Gravação em arquivo temporário e
+/// troca por rename. Falha vira aviso; o jogo segue.
+pub fn persist(mut s: State, event: Option<dice.Event>) needs { std.sys.Fs } {
+    if s.save_dir == "" || s.save_blocked || !changes_progress(event) { return }
+    let file = save_file(s.save_dir)
+    let bytes = std.bytes.of_str(s.game.save_text())
+    let saved = try {
+        std.sys.Fs.make_dir_all(s.save_dir)?
+        std.sys.Fs.write_atomic(file, bytes)?
+        true
+    } catch {
+        std.sys.IoError { .. } => false,
+    }
+    s.notice = if saved { Notice.Clear } else { Notice.SaveFailed }
+}

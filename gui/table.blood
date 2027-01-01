@@ -46,6 +46,15 @@ fn launcher_progress(mut v: ui.View<Msg>, s: State) {
     }
 }
 
+fn notice_text(n: Notice) -> str {
+    match n {
+        .Clear => "",
+        .LoadFailed => "Não foi possível ler o progresso salvo. Começando do zero.",
+        .NoBackup => "O progresso salvo não pôde ser copiado: nada será salvo nesta sessão.",
+        .SaveFailed => "Não foi possível salvar o progresso.",
+    }
+}
+
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     let rolling = tumbling(s)
     let special = !rolling && match s.game.last {
@@ -75,6 +84,10 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
 
         if s.failed {
             label(mut v, "error", "O sorteio falhou. Tente rolar de novo.", body(16.0), danger())
+        }
+        let notice = notice_text(s.notice)
+        if notice.len() > 0 {
+            label(mut v, "notice", notice, body(16.0), danger())
         }
         // Altura fixa: o ganho salta sem empurrar o resto da tela.
         v.col("result", ui.Box { h: ui.Sizing.Fixed { pt: 64.0 }, align: .Center, justify: .Center }) { mut v =>
