@@ -11,24 +11,32 @@ pub struct State {
     failed: bool = false
 }
 
+/// Uma rolagem, manual ou do lançador, reinicia a animação; falha mostra o aviso.
+fn show(mut s: State, event: Option<dice.Event>) -> Option<dice.Event> {
+    match event {
+        .Some(.Rolled { .. }) => {
+            s.anim_ms = 0
+            s.failed = false
+        },
+        .Some(.RollFailed) => { s.failed = true },
+        .Some(.Bought { .. }) => {},
+        .Some(.Refused { .. }) => {},
+        .None => {},
+    }
+    event
+}
+
 /// Traduz a mensagem em comando do jogo e devolve o que aconteceu.
 pub fn update(mut s: State, msg: Msg) -> Option<dice.Event> needs { std.sys.Random } {
     match msg {
         .Roll => {
             let event = s.game.apply(.Roll)
-            match event {
-                .Some(.Rolled { .. }) => {
-                    s.anim_ms = 0
-                    s.failed = false
-                },
-                .Some(.RollFailed) => s.failed = true,
-                .None => {},
-            }
-            event
+            show(mut s, event)
         },
         .Frame => {
             s.anim_ms = std.num.min<u64>(s.anim_ms + FRAME_MS, ANIM_MS)
-            s.game.apply(.Tick { ms: FRAME_MS })
+            let event = s.game.apply(.Tick { ms: FRAME_MS })
+            show(mut s, event)
         },
         .Mute => {
             s.muted = !s.muted

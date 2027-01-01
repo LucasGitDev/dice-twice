@@ -23,6 +23,7 @@ pub struct Game {
 pub enum Command {
     Roll
     Tick { ms: u64 }
+    Buy { upgrade: Upgrade }
 }
 
 /// O que aconteceu, para quem quiser animar ou tocar som.
@@ -30,6 +31,8 @@ pub enum Command {
 pub enum Event {
     Rolled { roll: Roll, payout: u64 }
     RollFailed
+    Bought { upgrade: Upgrade, level: u64 }
+    Refused { upgrade: Upgrade, status: Status }
 }
 
 /// Única porta de entrada para mudar o jogo.
@@ -37,22 +40,38 @@ pub fn Game.apply(mut g: Game, command: Command) -> Option<Event> needs { std.sy
     match command {
         .Tick { ms } => {
             g.cooldown_ms -= std.num.min<u64>(ms, g.cooldown_ms)
-            .None
+            g.advance_launcher(ms)
         },
         .Roll => {
             if g.cooldown_ms > 0 { return .None }
-            try {
-                let r = roll(g.dice, g.loaded)?
-                let coins = payout(r, g.face_bonus)
-                g.coins += coins
-                g.rolls += 1
-                g.cooldown_ms = ROLL_COOLDOWN_MS
-                g.last = .Some(r)
-                g.last_payout = coins
-                .Some(Event.Rolled { roll: r, payout: coins })
-            } catch {
-                std.os.Errno { .. } => .Some(Event.RollFailed),
-            }
+            .Some(g.roll_now())
         },
+        .Buy { upgrade } => .Some(g.buy(upgrade)),
     }
+}
+
+/// Rola e paga. Quem chama confere a espera. Zera o relógio do lançador só se deu certo.
+priv fn Game.roll_now(mut g: Game) -> Event needs { std.sys.Random } {
+    try {
+        let r = roll(g.dice, g.loaded)?
+        let coins = payout(r, g.face_bonus)
+        g.coins += coins
+        g.rolls += 1
+        g.cooldown_ms = ROLL_COOLDOWN_MS
+        g.last = .Some(r)
+        g.last_payout = coins
+        g.auto_ms = 0
+        Event.Rolled { roll: r, payout: coins }
+    } catch {
+        std.os.Errno { .. } => Event.RollFailed,
+    }
+}
+
+/// Com o lançador, o tempo acumula e rola sozinho ao fechar o intervalo.
+priv fn Game.advance_launcher(mut g: Game, ms: u64) -> Option<Event> needs { std.sys.Random } {
+    if g.launcher == 0 { return .None }
+    g.auto_ms += ms
+    if g.auto_ms < g.interval_ms() { return .None }
+    g.auto_ms = 0
+    .Some(g.roll_now())
 }

@@ -1,0 +1,9 @@
+namespace dice
+
+/// Intervalo entre rolagens automáticas, por nível de velocidade (0 a 5), em ms.
+const INTERVALS: [u64; 6] = [10000, 7000, 5000, 3000, 2000, 1000]
+
+/// Intervalo atual entre rolagens automáticas.
+pub fn Game.interval_ms(g: Game) -> u64 {
+    INTERVALS[g.speed]
+}

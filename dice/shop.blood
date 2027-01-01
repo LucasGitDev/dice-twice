@@ -9,3 +9,26 @@ pub fn Game.status(g: Game, up: Upgrade) -> Status {
         .None => .Maxed,
     }
 }
+
+/// Compra uma melhoria disponível. Se não estiver disponível, recusa e não muda nada.
+pub fn Game.buy(mut g: Game, up: Upgrade) -> Event {
+    let status = g.status(up)
+    match status {
+        .Available => {},
+        .TooExpensive | .Maxed | .Locked => return Event.Refused { upgrade: up, status },
+    }
+    // Disponível garante que há preço.
+    let cost = g.price(up) ?? 0
+    g.coins -= cost
+    match up {
+        .Launcher => {
+            g.launcher += 1
+            g.auto_ms = 0
+        },
+        .Speed => { g.speed += 1 },
+        .ExtraDie => { g.dice += 1 },
+        .Loaded => { g.loaded += 1 },
+        .FaceBonus { face } => { g.face_bonus[face - 1] += 1 },
+    }
+    Event.Bought { upgrade: up, level: g.level(up) }
+}

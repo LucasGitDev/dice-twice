@@ -1,0 +1,75 @@
+namespace dice
+
+test "comprar lancador gasta o preco e informa o nivel novo" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.coins = 300
+        let event = g.apply(.Buy { upgrade: .Launcher })
+        assert event is .Some(.Bought { upgrade: .Launcher, level: 1 })
+        assert g.coins == 0
+        assert g.launcher == 1
+    }
+}
+
+test "cada melhoria sobe o nivel certo e cobra o preco exato" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.coins = 1000000
+        g.launcher = 1
+        let _ = g.apply(.Buy { upgrade: .ExtraDie })
+        assert g.dice == 2
+        let _ = g.apply(.Buy { upgrade: .Loaded })
+        assert g.loaded == 1
+        let _ = g.apply(.Buy { upgrade: .FaceBonus { face: 6 } })
+        assert g.face_bonus[5] == 1
+        let _ = g.apply(.Buy { upgrade: .Speed })
+        assert g.speed == 1
+        // 3000 + 1000 + 600 + 400
+        assert g.coins == 995000
+    }
+}
+
+test "compra recusada por falta de moeda nao muda nada" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.coins = 299
+        let event = g.apply(.Buy { upgrade: .Launcher })
+        assert event is .Some(.Refused { upgrade: .Launcher, status: .TooExpensive })
+        assert g.coins == 299
+        assert g.launcher == 0
+    }
+}
+
+test "velocidade trancada recusa como Locked sem tocar no estado" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.coins = 1000000
+        let event = g.apply(.Buy { upgrade: .Speed })
+        assert event is .Some(.Refused { upgrade: .Speed, status: .Locked })
+        assert g.coins == 1000000
+        assert g.speed == 0
+    }
+}
+
+test "melhoria no maximo recusa como Maxed sem tocar no estado" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.coins = 1000000
+        g.launcher = 1
+        g.speed = 5
+        let event = g.apply(.Buy { upgrade: .Speed })
+        assert event is .Some(.Refused { upgrade: .Speed, status: .Maxed })
+        assert g.coins == 1000000
+        assert g.speed == 5
+    }
+}
+
+test "recusa nao zera nem mexe no relogio do lancador" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.launcher = 1
+        g.auto_ms = 5000
+        let _ = g.apply(.Buy { upgrade: .Speed })
+        assert g.auto_ms == 5000
+    }
+}

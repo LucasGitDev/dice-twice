@@ -1,0 +1,73 @@
+namespace dice
+
+test "intervalo cai a cada nivel de velocidade" {
+    let g = Game {}
+    assert g.interval_ms() == 10000
+    g.speed = 1
+    assert g.interval_ms() == 7000
+    g.speed = 2
+    assert g.interval_ms() == 5000
+    g.speed = 3
+    assert g.interval_ms() == 3000
+    g.speed = 4
+    assert g.interval_ms() == 2000
+    g.speed = 5
+    assert g.interval_ms() == 1000
+}
+
+test "sem lancador o tempo nao conta" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        assert g.apply(.Tick { ms: 50000 }).is_none()
+        assert g.auto_ms == 0
+        assert g.rolls == 0
+    }
+}
+
+test "lancador rola quando o intervalo fecha e zera o relogio" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.launcher = 1
+        assert g.apply(.Tick { ms: 9999 }).is_none()
+        assert g.apply(.Tick { ms: 1 }) is .Some(.Rolled { .. })
+        assert g.rolls == 1
+        assert g.auto_ms == 0
+    }
+}
+
+test "os ticks se somam ate fechar o intervalo" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.launcher = 1
+        g.speed = 1
+        let _ = g.apply(.Tick { ms: 3000 })
+        let _ = g.apply(.Tick { ms: 3000 })
+        assert g.rolls == 0
+        assert g.auto_ms == 6000
+        assert g.apply(.Tick { ms: 1000 }) is .Some(.Rolled { .. })
+        assert g.rolls == 1
+    }
+}
+
+test "rolagem manual zera o relogio do lancador" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.launcher = 1
+        let _ = g.apply(.Tick { ms: 9000 })
+        assert g.apply(.Roll) is .Some(.Rolled { .. })
+        assert g.auto_ms == 0
+        let _ = g.apply(.Tick { ms: 9000 })
+        assert g.rolls == 1
+        assert g.auto_ms == 9000
+    }
+}
+
+test "comprar lancador zera o relogio" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.coins = 300
+        g.auto_ms = 7000
+        let _ = g.apply(.Buy { upgrade: .Launcher })
+        assert g.auto_ms == 0
+    }
+}
