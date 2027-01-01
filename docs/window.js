@@ -5,6 +5,7 @@ import {
 } from './abi.js'
 import { readRuns } from './render.js'
 import { formatTrap } from './trap.js'
+import * as bridge from './bridge.js' // Dice Twice: save e som.
 
 export { ABI_VERSION, HEADER_WORDS, MAX_EDIT_BYTES }
 
@@ -118,6 +119,7 @@ export async function openWindow(bytes, width, height, reduced) {
   if (typeof e.__wasm_call_ctors === 'function') callExport(() => e.__wasm_call_ctors())
   const handle = callExport(() => e.open_surface(width, height, reduced ? 1 : 0))
   if (!handle) throw Error('Failed to open window')
+  callExport(() => bridge.opened(e, handle)) // Dice Twice
 
   let headerPtr
   try {
@@ -232,6 +234,10 @@ export async function openWindow(bytes, width, height, reduced) {
           handle, nowNs, kind, mods, a, b, headerPtr, HEADER_WORDS,
         ))
         if (!ok) throw Error('Surface rejected frame')
+        // Dice Twice: toca e grava; se o aviso mudou, pede o quadro de novo.
+        if (callExport(() => bridge.stepped()) && !callExport(() => e.step_surface(
+          handle, nowNs, 0, 0, 0, 0, headerPtr, HEADER_WORDS,
+        ))) throw Error('Surface rejected frame')
         const hv = new DataView(e.memory.buffer, headerPtr, HEADER_BYTES)
         const abi = hv.getUint32(HEADER.abi, true)
         if (abi !== ABI_VERSION) throw Error(`Unsupported ui_web ABI version ${abi}`)

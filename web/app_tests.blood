@@ -31,6 +31,7 @@ test "lancador rola sozinho mesmo com o navegador atrasando os tiques" {
 
 test "sem animacao nem lancador o relogio para" {
     let app = App.new(false)
+    app.clock(0)
     send(mut app, .Roll)
     app.clock(2000 * MS)
     send(mut app, .Frame { ms: 0 })
@@ -50,12 +51,45 @@ test "rolagens seguidas variam as faces" {
     for face in 0..6 { assert seen[face] }
 }
 
-test "versao web nao promete som" {
-    assert !App.new(false).state.sound
-}
-
 test "movimento reduzido: rolagem ja assentada, sem animacao" {
     let app = App.new(true)
     send(mut app, .Roll)
     assert app.state.anim_ms == screen.ANIM_MS
+}
+
+test "rolar pede gravacao e som uma vez so" {
+    let app = App.new(false)
+    send(mut app, .Roll)
+    let flags = app.take_events()
+    assert flags & SAVE_BIT != 0
+    assert flags & 255u32 != 0
+    assert app.take_events() == 0
+}
+
+test "mudo grava mas nao toca" {
+    let app = App.new(false)
+    send(mut app, .Mute)
+    send(mut app, .Roll)
+    assert app.take_events() == SAVE_BIT
+}
+
+test "progresso salvo volta, e texto ruim nao troca o jogo" {
+    let app = App.new(false)
+    app.state.game.coins = 4321
+    let saved = app.state.game.save_text()
+    let other = App.new(false)
+    assert other.restore(saved)
+    assert other.state.game.coins == 4321
+    assert !other.restore("{ quebrado")
+    assert other.state.game.coins == 4321
+}
+
+test "todo efeito tem um wav" {
+    for code in 1..=5u32 {
+        let bytes = cue_wav(code)
+        assert bytes.len() > 44
+        assert bytes[0] == 82
+    }
+    assert cue_wav(0).len() == 0
+    assert cue_wav(6).len() == 0
 }

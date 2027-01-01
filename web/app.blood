@@ -8,6 +8,8 @@ const NS_PER_MS: u64 = 1000000
 pub struct App {
     pub state: screen.State
     pub now_ns: u64 = 0
+    /// Já houve um quadro.
+    pub started: bool = false
     /// Instante até onde o tempo já foi creditado no jogo.
     pub credited_ns: u64 = 0
     /// Há um tique agendado.
@@ -15,17 +17,22 @@ pub struct App {
     pub seed: u64 = 0
     /// `prefers-reduced-motion`: a rolagem aparece já assentada.
     pub reduced: bool = false
+    /// Efeito ainda não tocado: 0 é nenhum, senão a posição em `CUES` mais um.
+    pub cue: u32 = 0
+    /// O progresso mudou e ainda não foi gravado.
+    pub dirty: bool = false
 }
 
 pub fn App.new(reduced: bool) -> App {
-    let state = screen.State {}
-    state.sound = false
-    App { state: move state, reduced }
+    App { state: screen.State {}, reduced }
 }
 
 /// Registra o instante do evento. Os instantes dos cliques alimentam a semente: basta para um
 /// jogo sem aposta, não serve para segredo.
 pub fn App.clock(mut app: App, now_ns: u64) {
+    // O tempo antes do primeiro quadro é carregamento, não conta para o lançador.
+    if !app.started { app.credited_ns = now_ns }
+    app.started = true
     app.now_ns = std.num.max<u64>(app.now_ns, now_ns)
     let mixer = std.rand.seeded(app.seed ^ now_ns)
     app.seed = mixer.next()
@@ -46,7 +53,8 @@ pub fn App.handle(mut app: App, msg: screen.Msg, move cmds: ui.Cmds<screen.Msg>)
     let mixer = std.rand.seeded(app.seed)
     app.seed = mixer.next()
     provide { std.sys.Random.Seeded(app.seed, Atomic<u64>.new(0)) } {
-        let _ = screen.update(mut app.state, applied)
+        let event = screen.update(mut app.state, applied)
+        app.note(event)
     }
     if app.reduced { app.state.anim_ms = screen.ANIM_MS }
     if !app.ticking && screen.frame_ms(app.state) is .Some(_) {
@@ -55,6 +63,36 @@ pub fn App.handle(mut app: App, msg: screen.Msg, move cmds: ui.Cmds<screen.Msg>)
         cmds.after(std.time.millis(TICK_MS.to_i64()), screen.Msg.Frame { ms: TICK_MS })
     }
     cmds
+}
+
+/// Guarda o que o host precisa fazer depois do quadro: tocar e gravar.
+priv fn App.note(mut app: App, event: Option<dice.Event>) {
+    match event {
+        .Some(.Rolled { .. }) | .Some(.Bought { .. }) => { app.dirty = true },
+        _ => {},
+    }
+    if !app.state.muted {
+        if screen.cue_of(event) is .Some(cue) { app.cue = cue_code(cue) }
+    }
+}
+
+/// Entrega e zera o que ficou pendente: o efeito nos 8 bits baixos, o bit 8 pede gravação.
+pub fn App.take_events(mut app: App) -> u32 {
+    let flags = app.cue | (if app.dirty { SAVE_BIT } else { 0u32 })
+    app.cue = 0
+    app.dirty = false
+    flags
+}
+
+/// Troca o jogo pelo progresso salvo. `false` se o texto não vira um jogo válido.
+pub fn App.restore(mut app: App, text: str) -> bool {
+    match dice.load_text(text) {
+        .Ok(game) => {
+            app.state.game = game
+            true
+        },
+        .Err(_) => false,
+    }
 }
 
 fn view(app: App, mut v: ui.View<screen.Msg>) {

@@ -138,3 +138,60 @@ pub fn read_surface_surfaces(handle: u64, mut out: [ui.web.SurfaceWire]) -> u32 
     let len = out.len()
     s.surface.copy_surfaces(mut out[0u64..len])
 }
+
+/// Copia `bytes` para `out` se couber; devolve o tamanho, ou 0 se não coube.
+fn copy_out(bytes: [u8], mut out: [u8]) -> u32 {
+    if bytes.len() > out.len() { return 0u32 }
+    for i in 0..bytes.len() { out[i] = bytes[i] }
+    bytes.len().to_u32()
+}
+
+@export("take_events")
+pub fn take_events(handle: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Page>(handle) else { return 0u32 }
+    defer { std.hot.box_put<Page>(handle, move s) }
+    s.app.take_events()
+}
+
+@export("read_save")
+pub fn read_save(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Page>(handle) else { return 0u32 }
+    defer { std.hot.box_put<Page>(handle, move s) }
+    let text = s.app.state.game.save_text()
+    copy_out(std.bytes.of_str(text), mut out)
+}
+
+/// Carrega o progresso antes do primeiro quadro. `false` se ele não serve.
+@export("restore_save")
+pub fn restore_save(handle: u64, data: [u8]) -> bool {
+    let .Some(s) = std.hot.try_box_take<Page>(handle) else { return false }
+    defer { std.hot.box_put<Page>(handle, move s) }
+    let loaded = try { s.app.restore(std.text.from_utf8_slice(data)?) } catch {
+        std.Malformed => false,
+    }
+    // Um lançador salvo precisa do relógio sem esperar um clique.
+    if loaded && !s.app.ticking && screen.frame_ms(s.app.state) is .Some(ms) {
+        s.app.ticking = true
+        s.surface.win.later.push(ui.engine.Later<screen.Msg> { due_ns: ms * NS_PER_MS, msg: screen.Msg.Frame { ms } })
+    }
+    loaded
+}
+
+/// 0 limpa o aviso; 1 leitura falhou; 2 sem cópia do original; 3 gravação falhou.
+@export("set_notice")
+pub fn set_notice(handle: u64, code: u32) {
+    let .Some(s) = std.hot.try_box_take<Page>(handle) else { return }
+    defer { std.hot.box_put<Page>(handle, move s) }
+    s.app.state.notice = match code {
+        1u32 => .LoadFailed,
+        2u32 => .NoBackup,
+        3u32 => .SaveFailed,
+        _ => .Clear,
+    }
+}
+
+@export("sound_wav")
+pub fn sound_wav(code: u32, mut out: [u8]) -> u32 {
+    let bytes = cue_wav(code)
+    copy_out(bytes.view_of(), mut out)
+}

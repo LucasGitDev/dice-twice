@@ -19,8 +19,8 @@
 4. Viciar e bônus por face. (feito)
 5. Salvar progresso. (feito)
 6. Versão web no GitHub Pages: rolar, loja e lançador. (feito)
-7. Web: salvar no navegador.
-8. Web: som e acabamento.
+7. Web: salvar no navegador. (feito)
+8. Web: som (feito) e acabamento.
 
 ## Tom de voz
 - Direto, em português. Sem hype, sem jargão de cassino.

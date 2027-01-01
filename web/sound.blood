@@ -1,0 +1,21 @@
+namespace web
+
+const SAVE_BIT: u32 = 256u32
+
+/// A ordem é o código que o host usa em `sound_wav`, começando em 1.
+const CUES: [screen.Cue; 5] = [.Plain, .High, .Group, .Jackpot, .Buy]
+
+pub fn cue_code(cue: screen.Cue) -> u32 {
+    for i in 0..5u64 {
+        if CUES[i] == cue { return i.to_u32() + 1 }
+    }
+    0
+}
+
+/// WAV do efeito `code`, ou vazio se o código não existe ou a síntese falha.
+pub fn cue_wav(code: u32) -> Vec<u8> {
+    if code < 1 || code > 5 { return Vec.new<u8>() }
+    try { screen.wav(CUES[code.to_u64() - 1])? } catch {
+        audio.Error { .. } => Vec.new<u8>(),
+    }
+}
