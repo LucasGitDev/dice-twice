@@ -10,6 +10,12 @@ pub struct Game {
     pub rolls: u64 = 0
     pub cooldown_ms: u64 = 0
     pub last: Option<Roll> = Option.None
+    pub last_payout: u64 = 0
+    pub launcher: u64 = 0
+    pub speed: u64 = 0
+    pub loaded: u64 = 0
+    pub face_bonus: [u64; 6] = [0, 0, 0, 0, 0, 0]
+    pub auto_ms: u64 = 0
 }
 
 /// O que o jogador (ou o relógio) pede.

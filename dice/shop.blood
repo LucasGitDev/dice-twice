@@ -1,0 +1,11 @@
+namespace dice
+
+/// Diz se a melhoria pode ser comprada agora. Ordem: máximo, trancada, preço.
+pub fn Game.status(g: Game, up: Upgrade) -> Status {
+    if g.level(up) >= Upgrade.max_level(up) { return .Maxed }
+    if up is .Speed && g.launcher == 0 { return .Locked }
+    match g.price(up) {
+        .Some(cost) => if g.coins < cost { .TooExpensive } else { .Available },
+        .None => .Maxed,
+    }
+}

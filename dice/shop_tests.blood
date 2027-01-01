@@ -1,0 +1,36 @@
+namespace dice
+
+test "status disponivel quando ha moedas de sobra" {
+    let g = Game {}
+    g.coins = 300
+    assert g.status(.Launcher) == .Available
+}
+
+test "status caro quando falta moeda" {
+    let g = Game {}
+    g.coins = 299
+    assert g.status(.Launcher) == .TooExpensive
+}
+
+test "velocidade fica trancada sem lancador" {
+    let g = Game {}
+    g.coins = 1000000
+    assert g.status(.Speed) == .Locked
+    g.launcher = 1
+    assert g.status(.Speed) == .Available
+}
+
+test "maxed vence locked" {
+    let g = Game {}
+    g.speed = 5
+    assert g.status(.Speed) == .Maxed
+}
+
+test "maxed vence too expensive" {
+    let g = Game {}
+    g.launcher = 1
+    g.coins = 0
+    assert g.status(.Launcher) == .Maxed
+    g.speed = 1
+    assert g.status(.Speed) == .TooExpensive
+}

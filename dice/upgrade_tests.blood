@@ -1,0 +1,22 @@
+namespace dice
+
+test "niveis maximos de cada melhoria" {
+    assert Upgrade.max_level(.Launcher) == 1
+    assert Upgrade.max_level(.Speed) == 5
+    assert Upgrade.max_level(.ExtraDie) == 2
+    assert Upgrade.max_level(.Loaded) == 3
+    assert Upgrade.max_level(.FaceBonus { face: 4 }) == 5
+}
+
+test "nivel comeca em zero e acompanha o estado do jogo" {
+    let g = Game {}
+    assert g.level(.Launcher) == 0
+    assert g.level(.Speed) == 0
+    assert g.level(.ExtraDie) == 0
+    assert g.level(.FaceBonus { face: 6 }) == 0
+    g.dice = 3
+    assert g.level(.ExtraDie) == 2
+    g.face_bonus[2] = 4
+    assert g.level(.FaceBonus { face: 3 }) == 4
+    assert g.level(.FaceBonus { face: 1 }) == 0
+}

@@ -1,0 +1,38 @@
+namespace dice
+
+/// Melhorias que a loja vende.
+@derive(Copy, Eq, Show)
+pub enum Upgrade {
+    Launcher
+    Speed
+    ExtraDie
+    Loaded
+    FaceBonus { face: u64 }
+}
+
+/// Situação de uma melhoria diante do jogo atual.
+@derive(Copy, Eq, Show)
+pub enum Status { Available, TooExpensive, Maxed, Locked }
+
+/// Nível máximo que cada melhoria pode chegar.
+pub fn Upgrade.max_level(up: Upgrade) -> u64 {
+    match up {
+        .Launcher => 1,
+        .Speed => 5,
+        .ExtraDie => 2,
+        .Loaded => 3,
+        .FaceBonus { .. } => 5,
+    }
+}
+
+/// Nível atual de uma melhoria. `face` vai de 1 a 6.
+pub fn Game.level(g: Game, up: Upgrade) -> u64 {
+    match up {
+        .Launcher => g.launcher,
+        .Speed => g.speed,
+        // Começa com um dado; cada nível de dado extra soma um.
+        .ExtraDie => g.dice - 1,
+        .Loaded => g.loaded,
+        .FaceBonus { face } => g.face_bonus[face - 1],
+    }
+}

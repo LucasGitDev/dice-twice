@@ -1,0 +1,21 @@
+namespace dice
+
+/// Preço de comprar o próximo nível. `None` quando já está no máximo.
+pub fn Game.price(g: Game, up: Upgrade) -> Option<u64> {
+    let level = g.level(up)
+    if level >= Upgrade.max_level(up) { return .None }
+    match up {
+        .Launcher => .Some(300),
+        .Speed => .Some(scaled(400, 2, level)),
+        .ExtraDie => if level == 0 { .Some(3000) } else { .Some(15000) },
+        .Loaded => .Some(scaled(1000, 4, level)),
+        .FaceBonus { face } => .Some(scaled(face * 100, 2, level)),
+    }
+}
+
+/// `base * fator^vezes`.
+fn scaled(base: u64, factor: u64, times: u64) -> u64 {
+    let value = base
+    for _ in 0..times { value = value * factor }
+    value
+}

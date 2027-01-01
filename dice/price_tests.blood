@@ -1,0 +1,60 @@
+namespace dice
+
+/// Preço do próximo nível, ou 0 quando o teste já espera `None`.
+fn price_of(g: Game, up: Upgrade) -> u64 {
+    g.price(up) ?? 0
+}
+
+test "lançador custa 300 e some depois de comprado" {
+    let g = Game {}
+    assert price_of(g, .Launcher) == 300
+    g.launcher = 1
+    assert g.price(.Launcher) is .None
+}
+
+test "velocidade dobra a cada nivel, de 400 ate o maximo" {
+    let g = Game {}
+    assert price_of(g, .Speed) == 400
+    g.speed = 1
+    assert price_of(g, .Speed) == 800
+    g.speed = 2
+    assert price_of(g, .Speed) == 1600
+    g.speed = 3
+    assert price_of(g, .Speed) == 3200
+    g.speed = 4
+    assert price_of(g, .Speed) == 6400
+    g.speed = 5
+    assert g.price(.Speed) is .None
+}
+
+test "dado extra custa 3000, depois 15000, e depois nada" {
+    let g = Game {}
+    assert price_of(g, .ExtraDie) == 3000
+    g.dice = 2
+    assert price_of(g, .ExtraDie) == 15000
+    g.dice = 3
+    assert g.price(.ExtraDie) is .None
+}
+
+test "viciar quadruplica a cada nivel, ate 3 niveis" {
+    let g = Game {}
+    assert price_of(g, .Loaded) == 1000
+    g.loaded = 1
+    assert price_of(g, .Loaded) == 4000
+    g.loaded = 2
+    assert price_of(g, .Loaded) == 16000
+    g.loaded = 3
+    assert g.price(.Loaded) is .None
+}
+
+test "bonus da face custa face vezes 100, dobrando por nivel" {
+    let g = Game {}
+    assert price_of(g, .FaceBonus { face: 1 }) == 100
+    assert price_of(g, .FaceBonus { face: 6 }) == 600
+    g.face_bonus[2] = 2
+    assert price_of(g, .FaceBonus { face: 3 }) == 1200
+    g.face_bonus[5] = 4
+    assert price_of(g, .FaceBonus { face: 6 }) == 9600
+    g.face_bonus[5] = 5
+    assert g.price(.FaceBonus { face: 6 }) is .None
+}
