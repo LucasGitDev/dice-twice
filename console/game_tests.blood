@@ -1,14 +1,16 @@
 namespace console
 
-test "Enter rola na hora" {
+test "Enter rola na hora e zera o relogio" {
     provide { std.sys.Stdio.Capture, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Poll.Test } {
         let poll = std.sys.Poll.open()?
         std.sys.Poll.register(mut poll, STDIN, std.sys.Token { raw: 0 }, std.sys.Interest.of(.Readable))?
         std.sys.test_poll_ready(mut poll, STDIN, std.sys.ReadySet.of(.Readable))?
         std.sys.Stdio.Capture.feed_text("\n")
         let game = Game.new()
+        std.sys.Clock.Test.advance(std.time.seconds(9))
         assert step(mut poll, mut game)?
         assert std.sys.Stdio.Capture.stdout_text()?.starts_with("[manual]\n")
+        assert game.timer.elapsed_ns() == 0
         std.sys.Poll.close(mut poll)?
     }
 }

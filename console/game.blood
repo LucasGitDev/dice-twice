@@ -29,7 +29,7 @@ fn show_roll(source: str) needs { std.sys.Stdio, std.sys.Random } fails { std.sy
 }
 
 /// Lê o que chegou no teclado. Devolve `false` quando o jogo deve terminar.
-fn read_keys(mut game: Game) -> bool needs { std.sys.Stdio, std.sys.Random } fails { std.sys.IoError, std.os.Errno } {
+fn read_keys(mut game: Game) -> bool needs { std.sys.Stdio, std.sys.Random, std.sys.Clock } fails { std.sys.IoError, std.os.Errno } {
     let newline: u8 = 10
     let input = std.bytes.Bytes.new()
     if std.sys.Stdio.read_in(mut input)? == 0 { return false }
@@ -39,6 +39,7 @@ fn read_keys(mut game: Game) -> bool needs { std.sys.Stdio, std.sys.Random } fai
         } else {
             if is_quit(game.line.view_of()) { return false }
             show_roll("manual")?
+            game.timer = std.time.Timer.start()
             game.line.clear()
         }
     }
