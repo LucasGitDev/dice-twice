@@ -3,9 +3,40 @@ namespace dice
 test "roll_die fica entre 1 e 6" {
     provide { std.sys.Random.Live } {
         for _ in 0..200 {
-            let d = roll_die()?
+            let d = roll_die(0)?
             assert d >= 1
             assert d <= 6
         }
     }
+}
+
+test "pesos: face 1 pesa 6 e cada nivel soma face menos 1" {
+    assert face_weight(1, 0) == 6
+    assert face_weight(6, 0) == 6
+    assert face_weight(1, 3) == 6
+    assert face_weight(2, 3) == 9
+    assert face_weight(6, 3) == 21
+    assert total_weight(0) == 36
+    assert total_weight(3) == 81
+}
+
+test "nivel 0 e uniforme: cada face cobre seis numeros" {
+    for r in 0..36 {
+        assert face_at(r, 0) == r / 6 + 1
+    }
+}
+
+test "nivel 3: limites exatos de cada face" {
+    assert face_at(0, 3) == 1
+    assert face_at(5, 3) == 1
+    assert face_at(6, 3) == 2
+    assert face_at(14, 3) == 2
+    assert face_at(15, 3) == 3
+    assert face_at(26, 3) == 3
+    assert face_at(27, 3) == 4
+    assert face_at(41, 3) == 4
+    assert face_at(42, 3) == 5
+    assert face_at(59, 3) == 5
+    assert face_at(60, 3) == 6
+    assert face_at(80, 3) == 6
 }

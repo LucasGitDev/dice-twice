@@ -1,6 +1,30 @@
 namespace dice
 
-/// Rola um d6: resultado de 1 a 6.
-pub fn roll_die() -> u64 needs { std.sys.Random } fails { std.os.Errno } {
-    std.rand.below(6)? + 1
+/// Peso de uma face num dado viciado: a face 1 pesa 6 e cada nível soma `face - 1`.
+pub fn face_weight(face: u64, level: u64) -> u64 {
+    6 + level * (face - 1)
+}
+
+/// Soma dos pesos das seis faces.
+pub fn total_weight(level: u64) -> u64 {
+    let total: u64 = 0
+    for face in 1..=6 { total += face_weight(face, level) }
+    total
+}
+
+/// Face sorteada pelo número `r`, de 0 até `total_weight(level)`. Cada face ocupa
+/// um trecho de números proporcional ao seu peso.
+pub fn face_at(r: u64, level: u64) -> u64 requires r < total_weight(level) {
+    let acc: u64 = 0
+    for face in 1..=6 {
+        acc += face_weight(face, level)
+        if r < acc { return face }
+    }
+    // Inalcançável: `r` está dentro do total, então uma face sempre cobre.
+    6
+}
+
+/// Rola um d6 viciado no `loaded` (0 é honesto): resultado de 1 a 6.
+pub fn roll_die(loaded: u64) -> u64 needs { std.sys.Random } fails { std.os.Errno } {
+    face_at(std.rand.below(std.rand.Bound(total_weight(loaded)))?, loaded)
 }

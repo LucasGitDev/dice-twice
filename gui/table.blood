@@ -26,7 +26,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("table", ui.Box { h: .Fill, gap: 12.0, align: .Center, justify: .Center, style: table }) { mut v =>
         // O saldo não entrega o resultado com o dado no ar; depois conta até ele.
         let pending = match s.game.last {
-            .Some(r) => (dice.payout(r).to_f32() * pending_share(s)).to_u64(),
+            .Some(_) => (s.game.last_payout.to_f32() * pending_share(s)).to_u64(),
             .None => 0,
         }
         v.col("balance", ui.Box { align: .Center }) { mut v =>
@@ -49,10 +49,10 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
         }
         // Altura fixa: o ganho salta sem empurrar o resto da tela.
         v.col("result", ui.Box { h: ui.Sizing.Fixed { pt: 64.0 }, align: .Center, justify: .Center }) { mut v =>
-            if s.game.last is .Some(r) {
+            if s.game.last is .Some(_) {
                 if !rolling {
                     v.rect("rise", ui.Box { h: ui.Sizing.Fixed { pt: gain_drop(s) } })
-                    label(mut v, "gain", "+${dice.payout(r)}", display(31.0), text_color())
+                    label(mut v, "gain", "+${s.game.last_payout}", display(31.0), text_color())
                 }
             } else {
                 label(mut v, "empty", "Role para ganhar moedas", body(20.0), muted())

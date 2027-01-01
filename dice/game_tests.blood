@@ -6,7 +6,25 @@ test "rolar paga as moedas e informa o evento" {
         let event = g.apply(.Roll)
         assert event is .Some(.Rolled { .. })
         assert g.rolls == 1
-        if g.last is .Some(r) { assert g.coins == payout(r) }
+        if g.last is .Some(r) {
+            assert g.coins == payout(r, g.face_bonus)
+            assert g.last_payout == payout(r, g.face_bonus)
+        }
+    }
+}
+
+test "rolar com bonus de face paga o valor com bonus" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        g.face_bonus = [5, 5, 5, 5, 5, 5]
+        let event = g.apply(.Roll)
+        if event is .Some(.Rolled { roll, payout: paid }) {
+            assert paid == payout(roll, g.face_bonus)
+            assert g.last_payout == paid
+            assert g.coins == paid
+        } else {
+            assert false
+        }
     }
 }
 

@@ -1,19 +1,41 @@
 namespace dice
 
 test "um dado paga face vezes dez" {
-    assert payout(Roll { faces: [4, 0, 0], count: 1 }) == 40
+    assert payout(Roll { faces: [4, 0, 0], count: 1 }, [0, 0, 0, 0, 0, 0]) == 40
 }
 
 test "iguais pagam mais, e iguais altos mais ainda" {
-    assert payout(Roll { faces: [6, 5, 0], count: 2 }) == 110
-    assert payout(Roll { faces: [3, 3, 0], count: 2 }) == 120
-    assert payout(Roll { faces: [6, 6, 0], count: 2 }) == 240
-    assert payout(Roll { faces: [6, 6, 6], count: 3 }) == 540
+    let none: [u64; 6] = [0, 0, 0, 0, 0, 0]
+    assert payout(Roll { faces: [6, 5, 0], count: 2 }, none) == 110
+    assert payout(Roll { faces: [3, 3, 0], count: 2 }, none) == 120
+    assert payout(Roll { faces: [6, 6, 0], count: 2 }, none) == 240
+    assert payout(Roll { faces: [6, 6, 6], count: 3 }, none) == 540
 }
 
 test "faces fora da contagem nao valem" {
     let r = Roll { faces: [2, 6, 6], count: 1 }
-    assert payout(r) == 20
+    assert payout(r, [0, 0, 0, 0, 0, 0]) == 20
     assert r.total() == 2
     assert r.largest_group() == 1
+}
+
+test "bonus de face soma 25% por nivel sobre o pagamento da face" {
+    let r = Roll { faces: [6, 0, 0], count: 1 }
+    assert payout(r, [0, 0, 0, 0, 0, 2]) == 90
+    assert payout(r, [0, 0, 0, 0, 0, 0]) == 60
+}
+
+test "bonus so vale para a face escolhida" {
+    let r = Roll { faces: [6, 5, 0], count: 2 }
+    assert payout(r, [0, 0, 0, 0, 4, 0]) == 160
+}
+
+test "bonus aplica em cada grupo de iguais" {
+    let r = Roll { faces: [6, 6, 0], count: 2 }
+    assert payout(r, [0, 0, 0, 0, 0, 1]) == 300
+}
+
+test "bonus arredonda para baixo em cada face" {
+    let r = Roll { faces: [1, 0, 0], count: 1 }
+    assert payout(r, [1, 0, 0, 0, 0, 0]) == 12
 }

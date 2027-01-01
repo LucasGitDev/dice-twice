@@ -33,8 +33,8 @@ pub fn Roll.total(r: Roll) -> u64 {
     sum
 }
 
-pub fn roll(count: u64) -> Roll needs { std.sys.Random } fails { std.os.Errno } requires count <= MAX_DICE {
+pub fn roll(count: u64, loaded: u64) -> Roll needs { std.sys.Random } fails { std.os.Errno } requires count <= MAX_DICE {
     let r = Roll { count }
-    for i in 0..count { r.faces[i] = roll_die()? }
+    for i in 0..count { r.faces[i] = roll_die(loaded)? }
     r
 }

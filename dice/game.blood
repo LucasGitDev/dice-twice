@@ -42,12 +42,13 @@ pub fn Game.apply(mut g: Game, command: Command) -> Option<Event> needs { std.sy
         .Roll => {
             if g.cooldown_ms > 0 { return .None }
             try {
-                let r = roll(g.dice)?
-                let coins = payout(r)
+                let r = roll(g.dice, g.loaded)?
+                let coins = payout(r, g.face_bonus)
                 g.coins += coins
                 g.rolls += 1
                 g.cooldown_ms = ROLL_COOLDOWN_MS
                 g.last = .Some(r)
+                g.last_payout = coins
                 .Some(Event.Rolled { roll: r, payout: coins })
             } catch {
                 std.os.Errno { .. } => .Some(Event.RollFailed),
