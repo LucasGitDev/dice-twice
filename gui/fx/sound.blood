@@ -6,7 +6,7 @@ pub enum Cue { Plain, High, Group, Jackpot, Buy }
 pub fn cue_for(r: dice.Roll) -> Cue {
     if r.largest_group() >= 2 {
         if r.count_of(6) >= 2 { .Jackpot } else { .Group }
-    } else if is_special(r) {
+    } else if screen.is_special(r) {
         .High
     } else {
         .Plain

@@ -1,4 +1,4 @@
-namespace gui
+namespace screen
 
 /// Largura do painel da loja, em pontos.
 pub const SHOP_WIDTH: f32 = 340.0

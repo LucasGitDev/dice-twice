@@ -1,0 +1,16 @@
+namespace screen
+
+test "animacao termina em repouso" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        let _ = update(mut s, .Roll)
+        assert tumbling(s)
+        for _ in 0..40 { let _ = update(mut s, .Frame { ms: FRAME_MS }) }
+        assert s.anim_ms == ANIM_MS
+        assert !tumbling(s)
+        assert hop(s, 0) == 0.0
+        assert die_scale(s, true) == 1.0
+        assert gain_drop(s) == 0.0
+        assert pending_share(s) == 0.0
+    }
+}

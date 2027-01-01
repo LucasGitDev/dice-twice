@@ -1,11 +1,11 @@
-namespace gui
+namespace screen
 
 // Curvas da animação: tudo sai de `anim_ms`, o tempo desde a última rolagem.
 
-const FRAME_MS: u64 = 16
+pub const FRAME_MS: u64 = 16
 const TUMBLE_MS: u64 = 280
 const POP_MS: u64 = 200
-const ANIM_MS: u64 = 560
+pub const ANIM_MS: u64 = 560
 const GAIN_RISE: f32 = 24.0
 
 pub fn tumbling(s: State) -> bool {

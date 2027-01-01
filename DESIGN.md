@@ -1,6 +1,6 @@
 # DESIGN.md — Dice Twice
 
-Mesa de feltro: escura, tátil, sem neon de cassino. Os valores abaixo vivem em `gui/tokens.blood`.
+Mesa de feltro: escura, tátil, sem neon de cassino. Os valores abaixo vivem em `screen/tokens.blood`.
 
 ## Cor (sRGB)
 | Token | Valor | Uso |
@@ -45,6 +45,6 @@ Cada trecho dura menos de 300 ms, sempre desacelerando.
   mistura de felt com 22% de brass, voltando a felt.
 
 ## Som
-Sintetizado em `gui/sound.blood`: madeira batendo enquanto rola, baque ao parar;
+Sintetizado em `gui/fx/sound.blood`: madeira batendo enquanto rola, baque ao parar;
 6 sozinho soma um sino; iguais somam dois; dois ou mais 6 somam a caixa registradora. Tecla M silencia.
 Compra: dois tinidos curtos (`Cue.Buy`).

@@ -1,4 +1,4 @@
-namespace gui
+namespace screen
 
 @derive(Copy, Eq, Show)
 pub enum Msg { Roll, Frame { ms: u64 }, Mute, Buy { upgrade: dice.Upgrade } }
@@ -9,13 +9,13 @@ pub enum Notice { Clear, LoadFailed, NoBackup, SaveFailed }
 
 /// Estado da janela: o jogo mais o que é só de apresentação. `save_dir` vazio não grava nada.
 pub struct State {
-    game: dice.Game = dice.Game {}
-    anim_ms: u64 = ANIM_MS
-    muted: bool = false
-    failed: bool = false
-    save_dir: str = ""
-    save_blocked: bool = false
-    notice: Notice = Notice.Clear
+    pub game: dice.Game = dice.Game {}
+    pub anim_ms: u64 = ANIM_MS
+    pub muted: bool = false
+    pub failed: bool = false
+    pub save_dir: str = ""
+    pub save_blocked: bool = false
+    pub notice: Notice = Notice.Clear
 }
 
 /// Uma rolagem, manual ou do lançador, reinicia a animação; falha mostra o aviso.

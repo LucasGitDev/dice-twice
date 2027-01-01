@@ -3,31 +3,31 @@ namespace gui
 @derive(Copy, Eq)
 enum Win { Main }
 
-fn window(s: State, mut sh: ui.app.Shell<Win, Msg>) {
+fn window(s: screen.State, mut sh: ui.app.Shell<Win, screen.Msg>) {
     sh.window(.Main, "Dice Twice", 1040.0, 720.0)
     // O relógio existe enquanto há animação ou lançador: parado, sem lançador, não gasta quadro.
-    if frame_ms(s) is .Some(ms) {
+    if screen.frame_ms(s) is .Some(ms) {
         sh.every("frame", std.time.millis(ms.to_i64()), .Frame { ms })
     }
 }
 
-fn render(_w: Win, s: State, mut v: ui.View<Msg>) {
+fn render(_w: Win, s: screen.State, mut v: ui.View<screen.Msg>) {
     v.row("raiz", ui.Box { h: ui.Sizing.Fill }) { mut v =>
-        draw(s, mut v)
-        draw_shop(s, mut v)
+        screen.draw(s, mut v)
+        screen.draw_shop(s, mut v)
     }
 }
 
 pub fn main() {
     provide { std.sys.Host, ui.WindowHost } {
         let sounds = write_sounds()
-        let app = ui.app.Runner.open<Win, Msg>()
+        let app = ui.app.Runner.open<Win, screen.Msg>()
         defer app.close()
-        app.font(FONT_DISPLAY, "Rockwell-Bold")
-        app.font(FONT_TEXT, "AvenirNext-DemiBold")
+        app.font(screen.FONT_DISPLAY, "Rockwell-Bold")
+        app.font(screen.FONT_TEXT, "AvenirNext-DemiBold")
         let state = startup()
-        while app.next(mut state, window, render, { (mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) -> () => {
-            let event = update(mut s, msg)
+        while app.next(mut state, window, render, { (mut s: screen.State, move msg: screen.Msg, mut _cmds: ui.Cmds<screen.Msg>) -> () => {
+            let event = screen.update(mut s, msg)
             match event {
                 .Some(.Rolled { roll, .. }) => { if !s.muted { play(sounds, cue_for(roll)) } },
                 .Some(.Bought { .. }) => { if !s.muted { play(sounds, .Buy) } },

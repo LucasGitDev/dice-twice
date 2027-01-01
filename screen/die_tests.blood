@@ -1,4 +1,4 @@
-namespace gui
+namespace screen
 
 test "cada face tem o numero certo de pontos" {
     for face in 1..=6 {

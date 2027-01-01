@@ -104,7 +104,7 @@ test "falha ao gravar mostra aviso e nao trava o jogo" {
         // A pasta do progresso é um arquivo comum: criar a pasta falha.
         std.sys.Fs.make_dir_all("/mem")?
         std.sys.write_text("/mem/arquivo", "x")?
-        let s = State { save_dir: "/mem/arquivo" }
+        let s = screen.State { save_dir: "/mem/arquivo" }
         persist(mut s, buy_launcher())
         assert s.notice is .SaveFailed
         assert !s.save_blocked

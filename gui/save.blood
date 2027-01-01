@@ -55,17 +55,17 @@ fn keep_copy(path: str) -> bool needs { std.sys.Fs } {
 /// Estado de partida a partir do progresso em `dir`.
 /// Sem arquivo: jogo novo, em silêncio. Ilegível ou inválido: jogo novo com aviso, e o
 /// original vai para uma cópia. Se a cópia falhar, nada é salvo nesta sessão.
-pub fn load(dir: str) -> State needs { std.sys.Fs } {
-    let s = State { save_dir: dir.clone() }
+pub fn load(dir: str) -> screen.State needs { std.sys.Fs } {
+    let s = screen.State { save_dir: dir.clone() }
     let file = save_file(dir)
     if !file_present(file) { return s }
     match read_game(file) {
         .Some(game) => { s.game = game },
         .None => {
-            s.notice = Notice.LoadFailed
+            s.notice = screen.Notice.LoadFailed
             if !keep_copy(file) {
                 s.save_blocked = true
-                s.notice = Notice.NoBackup
+                s.notice = screen.Notice.NoBackup
             }
         },
     }
@@ -73,13 +73,13 @@ pub fn load(dir: str) -> State needs { std.sys.Fs } {
 }
 
 /// Estado de partida: lê o progresso em `$HOME`. Sem `HOME`, o jogo roda sem salvar.
-pub fn startup() -> State needs { std.sys.Env, std.sys.Fs } {
+pub fn startup() -> screen.State needs { std.sys.Env, std.sys.Fs } {
     match save_dir() {
         .Some(dir) => load(dir),
         .None => {
-            let s = State {}
+            let s = screen.State {}
             s.save_blocked = true
-            s.notice = Notice.SaveFailed
+            s.notice = screen.Notice.SaveFailed
             s
         },
     }
@@ -95,7 +95,7 @@ fn changes_progress(event: Option<dice.Event>) -> bool {
 
 /// Grava o progresso depois de uma rolagem ou compra. Gravação em arquivo temporário e
 /// troca por rename. Falha vira aviso; o jogo segue.
-pub fn persist(mut s: State, event: Option<dice.Event>) needs { std.sys.Fs } {
+pub fn persist(mut s: screen.State, event: Option<dice.Event>) needs { std.sys.Fs } {
     if s.save_dir == "" || s.save_blocked || !changes_progress(event) { return }
     let file = save_file(s.save_dir)
     let bytes = std.bytes.of_str(s.game.save_text())
@@ -106,5 +106,5 @@ pub fn persist(mut s: State, event: Option<dice.Event>) needs { std.sys.Fs } {
     } catch {
         std.sys.IoError { .. } => false,
     }
-    s.notice = if saved { Notice.Clear } else { Notice.SaveFailed }
+    s.notice = if saved { screen.Notice.Clear } else { screen.Notice.SaveFailed }
 }

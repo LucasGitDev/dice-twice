@@ -1,4 +1,4 @@
-namespace gui
+namespace screen
 
 const DIE: f32 = 144.0
 const CELL: f32 = 32.0

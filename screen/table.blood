@@ -1,4 +1,4 @@
-namespace gui
+namespace screen
 
 const FLASH: f32 = 0.22
 const BUSY_OPACITY: f32 = 0.6

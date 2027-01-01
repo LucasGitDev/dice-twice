@@ -1,4 +1,4 @@
-namespace gui
+namespace screen
 
 test "rolar comeca a animacao" {
     provide { std.sys.Random.Fixed } {

@@ -1,4 +1,4 @@
-namespace gui
+namespace screen
 
 test "espaco rola sem nada focado" {
     provide { std.sys.Random.Fixed } {
