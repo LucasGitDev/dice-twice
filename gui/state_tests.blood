@@ -8,6 +8,18 @@ test "rolar comeca a animacao" {
     }
 }
 
+test "lancador rola sozinho nos quadros e reinicia a animacao" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        s.game.launcher = 1
+        s.anim_ms = ANIM_MS
+        // 10000 ms de intervalo ÷ 16 ms por quadro = 625 quadros.
+        for _ in 0..630 { let _ = update(mut s, .Frame) }
+        assert s.game.rolls == 1
+        assert s.anim_ms == 5 * FRAME_MS
+    }
+}
+
 test "quadros liberam a proxima rolagem antes da animacao acabar" {
     provide { std.sys.Random.Fixed } {
         let s = State {}
