@@ -14,9 +14,9 @@
 
 ## Fases
 1. Um dado e moedas. (feito)
-2. Loja: lançador e velocidade.
-3. Dados extras.
-4. Viciar e bônus por face.
+2. Loja: lançador e velocidade. (feito)
+3. Dados extras. (feito)
+4. Viciar e bônus por face. (feito)
 5. Salvar progresso.
 
 ## Tom de voz
