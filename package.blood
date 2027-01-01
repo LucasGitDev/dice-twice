@@ -1,0 +1,5 @@
+Package {
+    name: "dice_twice"
+    version: "0.1.0"
+    entry: "dice_twice.main"
+}
