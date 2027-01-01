@@ -1,0 +1,108 @@
+namespace dice
+
+/// Foto válida, com tudo no zero: cada teste mexe num campo só.
+fn valid() -> Snapshot {
+    Snapshot {
+        coins: 0,
+        dice: 1,
+        rolls: 0,
+        launcher: 0,
+        speed: 0,
+        loaded: 0,
+        face_bonus: Vec.filled<u64>(6, 0),
+    }
+}
+
+/// Jogo do texto salvo; o teste falha se o texto não carregar.
+fn load_or_fail(text: str) -> Game {
+    match load_text(text) {
+        .Ok(g) => g,
+        .Err(_) => {
+            assert false
+            Game {}
+        },
+    }
+}
+
+fn rejected(s: Snapshot) -> bool {
+    s.restore() is .Err(_)
+}
+
+test "progresso sobrevive a ida e volta pelo texto" {
+    let g = Game {}
+    g.coins = 123456
+    g.dice = 3
+    g.rolls = 42
+    g.launcher = 1
+    g.speed = 4
+    g.loaded = 2
+    g.face_bonus = [0, 1, 0, 2, 0, 5]
+    let back = load_or_fail(g.save_text())
+    assert back.coins == 123456
+    assert back.dice == 3
+    assert back.rolls == 42
+    assert back.launcher == 1
+    assert back.speed == 4
+    assert back.loaded == 2
+    assert back.face_bonus == [0, 1, 0, 2, 0, 5]
+}
+
+test "campos transitorios nao sao salvos" {
+    let g = Game {}
+    g.coins = 10
+    g.cooldown_ms = 300
+    g.auto_ms = 4000
+    g.last_payout = 90
+    g.last = .Some(Roll { faces: [6, 6, 6], count: 3 })
+    let back = load_or_fail(g.save_text())
+    assert back.coins == 10
+    assert back.cooldown_ms == 0
+    assert back.auto_ms == 0
+    assert back.last_payout == 0
+    assert back.last is .None
+}
+
+test "valores nos limites sao aceitos" {
+    let s = valid()
+    s.dice = 3
+    s.launcher = 1
+    s.speed = 5
+    s.loaded = 3
+    s.face_bonus = Vec.filled<u64>(6, 5)
+    assert s.restore() is .Ok(_)
+}
+
+test "dados fora de 1 a 3 sao recusados" {
+    let s = valid()
+    s.dice = 0
+    assert rejected(s)
+    s.dice = 4
+    assert rejected(s)
+}
+
+test "melhorias acima do nivel maximo sao recusadas" {
+    let s = valid()
+    s.launcher = 2
+    assert rejected(s)
+    s = valid()
+    s.speed = 6
+    assert rejected(s)
+    s = valid()
+    s.loaded = 4
+    assert rejected(s)
+}
+
+test "bonus de face acima de 5 ou com outra quantidade de faces e recusado" {
+    let s = valid()
+    s.face_bonus = Vec.filled<u64>(6, 0)
+    s.face_bonus[3] = 6
+    assert rejected(s)
+    s = valid()
+    s.face_bonus = Vec.filled<u64>(5, 0)
+    assert rejected(s)
+}
+
+test "texto ilegivel ou sem campo obrigatorio nao carrega" {
+    assert load_text(r#"{"coins": 1"#) is .Err(.Malformed)
+    assert load_text(r#"{"coins": 1}"#) is .Err(_)
+}

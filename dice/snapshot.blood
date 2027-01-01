@@ -1,0 +1,77 @@
+namespace dice
+
+/// Progresso que sobrevive a fechar o jogo. Campos transitórios (espera, relógio do
+/// lançador, última rolagem) ficam de fora de propósito. `face_bonus` é uma lista de 6
+/// porque arrays fixos não têm codificação JSON.
+@derive(std.Json)
+pub struct Snapshot {
+    pub coins: u64
+    pub dice: u64
+    pub rolls: u64
+    pub launcher: u64
+    pub speed: u64
+    pub loaded: u64
+    pub face_bonus: Vec<u64>
+}
+
+/// Por que um progresso não vira jogo: texto ilegível, ou um valor fora do que as regras permitem.
+@derive(Eq, Show)
+pub enum LoadError {
+    Malformed
+    OutOfRange { field: str }
+}
+
+/// Foto do que persiste em `g`.
+pub fn Game.snapshot(g: Game) -> Snapshot {
+    let bonus: Vec<u64> = Vec.new<u64>()
+    for i in 0..6 { bonus.push(g.face_bonus[i]) }
+    Snapshot {
+        coins: g.coins,
+        dice: g.dice,
+        rolls: g.rolls,
+        launcher: g.launcher,
+        speed: g.speed,
+        loaded: g.loaded,
+        face_bonus: bonus,
+    }
+}
+
+/// Jogo a partir da foto. Recusa qualquer valor além do nível máximo de cada melhoria
+/// (ou dados fora de 1 a `MAX_DICE`). Campos transitórios começam zerados.
+pub fn Snapshot.restore(s: Snapshot) -> Result<Game, LoadError> {
+    if s.dice < 1 || s.dice > MAX_DICE { return .Err(.OutOfRange { field: "dice" }) }
+    if s.launcher > Upgrade.max_level(.Launcher) { return .Err(.OutOfRange { field: "launcher" }) }
+    if s.speed > Upgrade.max_level(.Speed) { return .Err(.OutOfRange { field: "speed" }) }
+    if s.loaded > Upgrade.max_level(.Loaded) { return .Err(.OutOfRange { field: "loaded" }) }
+    if s.face_bonus.len() != 6 { return .Err(.OutOfRange { field: "face_bonus" }) }
+    let face_bonus: [u64; 6] = [0, 0, 0, 0, 0, 0]
+    for i in 0..6 {
+        if s.face_bonus[i] > Upgrade.max_level(.FaceBonus { face: 1 }) {
+            return .Err(.OutOfRange { field: "face_bonus" })
+        }
+        face_bonus[i] = s.face_bonus[i]
+    }
+    .Ok(Game {
+        coins: s.coins,
+        dice: s.dice,
+        rolls: s.rolls,
+        launcher: s.launcher,
+        speed: s.speed,
+        loaded: s.loaded,
+        face_bonus: face_bonus,
+    })
+}
+
+/// Texto JSON do progresso de `g`.
+pub fn Game.save_text(g: Game) -> str {
+    std.json.encode(g.snapshot())
+}
+
+/// Jogo do texto JSON salvo, ou o motivo de não servir.
+pub fn load_text(text: str) -> Result<Game, LoadError> {
+    let decoded = try std.json.decode<Snapshot>(text)
+    match decoded {
+        .Ok(snap) => snap.restore(),
+        .Err(_) => .Err(.Malformed),
+    }
+}
