@@ -1,0 +1,131 @@
+namespace gui
+
+/// Largura do painel da loja, em pontos.
+pub const SHOP_WIDTH: f32 = 340.0
+const ROW_H: f32 = 56.0
+const SMALL_ROW_H: f32 = 36.0
+
+/// Valor em moedas com separador de milhar, como no português: 3000 vira "3.000".
+pub fn money(n: u64) -> str {
+    if n < 1000 { return "$n" }
+    let rest = n % 1000
+    let pad = if rest < 10 { "00" } else if rest < 100 { "0" } else { "" }
+    "${money(n / 1000)}.$pad$rest"
+}
+
+fn level_text(level: u64, max: u64) -> str {
+    "Nível ${level}/${max}"
+}
+
+/// Velocidade: o intervalo atual e o do próximo nível, em segundos.
+fn speed_detail(s: State) -> str {
+    let level = s.game.level(dice.Upgrade.Speed)
+    let max = dice.Upgrade.max_level(dice.Upgrade.Speed)
+    let now = s.game.interval_ms() / 1000
+    if level >= max { return "${level_text(level, max)} · ${now}s" }
+    let next = s.game.clone()
+    next.speed += 1
+    "${level_text(level, max)} · ${now}s → ${next.interval_ms() / 1000}s"
+}
+
+fn dice_detail(s: State) -> str {
+    let level = s.game.level(dice.Upgrade.ExtraDie)
+    let unit = if s.game.dice == 1 { "dado" } else { "dados" }
+    "${level_text(level, dice.Upgrade.max_level(dice.Upgrade.ExtraDie))} · ${s.game.dice} $unit"
+}
+
+fn loaded_detail(s: State) -> str {
+    let level = s.game.level(dice.Upgrade.Loaded)
+    "${level_text(level, dice.Upgrade.max_level(dice.Upgrade.Loaded))} · faces altas"
+}
+
+fn face_detail(s: State, face: u64) -> str {
+    let up = dice.Upgrade.FaceBonus { face }
+    let level = s.game.level(up)
+    "${level}/${dice.Upgrade.max_level(up)} · +${level * 25}%"
+}
+
+fn price_text(s: State, up: dice.Upgrade) -> str {
+    match s.game.price(up) {
+        .Some(cost) => "${money(cost)} moedas",
+        .None => "",
+    }
+}
+
+/// Uma linha da loja. Disponível: inteira clicável e focável (botão por baixo do texto).
+/// Os demais estados ficam apagados e não respondem.
+fn shop_row(mut v: ui.View<Msg>, key: str, name: str, status: dice.Status, up: dice.Upgrade, small: bool, detail: str, price: str) {
+    let height = if small { SMALL_ROW_H } else { ROW_H }
+    let radius = 12.0
+    let available = status is .Available
+    let name_color = if available { text_color() } else { muted() }
+    let price_color = if available { brass() } else { muted() }
+    let price_shown = match status {
+        .Maxed => "Máximo",
+        _ => price,
+    }
+    let detail_shown = match status {
+        .Locked => "Precisa do lançador",
+        _ => detail,
+    }
+    let name_font = if small { body(14.0) } else { body(16.0) }
+    let price_font = if small { body(14.0) } else { display(16.0) }
+
+    v.stack(key, ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fixed { pt: height } }) { mut v =>
+        if available {
+            let hit = v.style(ui.Style {
+                bg: .Some(felt())
+                hover_bg: .Some(felt_raised())
+                pressed_bg: .Some(felt_deep())
+                border_w: 2.0
+                border: .Some(brass())
+                pressed_border: .Some(text_color())
+                radius: radius
+            })
+            v.button_box("${key}-hit", "", ui.Sizing.Fill, ui.Sizing.Fill, hit, .Buy { upgrade: up })
+            v.describe_click_label("Comprar $name")
+        } else {
+            let still = v.style(ui.Style { bg: .Some(felt()), radius: radius })
+            v.rect("${key}-bg", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill, style: still })
+        }
+        v.row("${key}-texto", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill, pad: ui.Insets.xy(16.0, 8.0), gap: if small { 12.0 } else { 4.0 }, align: .Center }) { mut v =>
+            if small {
+                // Linha compacta: uma linha só, nome à esquerda e preço à direita.
+                label(mut v, "nome", name, name_font, name_color)
+                v.spacer("folga", ui.Sizing.Fill, ui.Sizing.Fixed { pt: 1.0 })
+                label(mut v, "detalhe", detail_shown, body(14.0), muted())
+                label(mut v, "preco", price_shown, price_font, price_color)
+            } else {
+                v.col("${key}-nome", ui.Box { w: ui.Sizing.Fill, gap: 4.0 }) { mut v =>
+                    label(mut v, "nome", name, name_font, name_color)
+                    label(mut v, "detalhe", detail_shown, body(14.0), muted())
+                }
+                label(mut v, "preco", price_shown, price_font, price_color)
+            }
+        }
+    }
+}
+
+fn section(mut v: ui.View<Msg>, key: str, title: str) {
+    label(mut v, key, title, body(14.0), muted())
+}
+
+/// Painel da loja à direita: melhorias, e depois uma linha por face ("N paga mais").
+pub fn draw_shop(s: State, mut v: ui.View<Msg>) {
+    let panel = v.style(ui.Style { bg: .Some(felt_deep()) })
+    v.scroll("loja", ui.Box { w: ui.Sizing.Fixed { pt: SHOP_WIDTH }, h: ui.Sizing.Fill, pad: ui.Insets.all(16.0), style: panel }) { mut v =>
+        v.col("loja-lista", ui.Box { w: ui.Sizing.Fill, gap: 8.0 }) { mut v =>
+            label(mut v, "titulo", "Loja", display(20.0), text_color())
+            section(mut v, "sec-melhorias", "Melhorias")
+            shop_row(mut v, "lancador", "Lançador", s.game.status(.Launcher), .Launcher, false, level_text(s.game.launcher, dice.Upgrade.max_level(dice.Upgrade.Launcher)), price_text(s, .Launcher))
+            shop_row(mut v, "velocidade", "Velocidade", s.game.status(.Speed), .Speed, false, speed_detail(s), price_text(s, .Speed))
+            shop_row(mut v, "dado-extra", "Dado extra", s.game.status(.ExtraDie), .ExtraDie, false, dice_detail(s), price_text(s, .ExtraDie))
+            shop_row(mut v, "dado-viciado", "Dado viciado", s.game.status(.Loaded), .Loaded, false, loaded_detail(s), price_text(s, .Loaded))
+            section(mut v, "sec-faces", "Faces")
+            for face in 1..=6 {
+                let up = dice.Upgrade.FaceBonus { face }
+                shop_row(mut v, "face-${face}", "$face paga mais", s.game.status(up), up, true, face_detail(s, face), price_text(s, up))
+            }
+        }
+    }
+}

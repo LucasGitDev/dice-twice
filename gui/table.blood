@@ -2,6 +2,8 @@ namespace gui
 
 const FLASH: f32 = 0.22
 const BUSY_OPACITY: f32 = 0.6
+const AUTO_BAR_PT: f32 = 240.0
+const AUTO_SLOT_PT: f32 = 36.0
 
 fn label(mut v: ui.View<Msg>, key: str, text: str, font: ui.Font, color: ui.Color) {
     let st = v.style(ui.Style { font, color: .Some(color) })
@@ -11,6 +13,37 @@ fn label(mut v: ui.View<Msg>, key: str, text: str, font: ui.Font, color: ui.Colo
 /// Rolagem que merece festa: grupo de iguais, ou um 6 sozinho.
 pub fn is_special(r: dice.Roll) -> bool {
     r.largest_group() >= 2 || (r.count == 1 && r.faces[0] == 6)
+}
+
+/// Tempo do lançador já decorrido, limitado ao intervalo atual: a velocidade pode cair
+/// enquanto a contagem está adiantada.
+pub fn auto_done_ms(s: State) -> u64 {
+    std.num.min<u64>(s.game.auto_ms, s.game.interval_ms())
+}
+
+/// Segundos que faltam para a próxima rolagem automática, arredondados para cima.
+pub fn auto_seconds_left(s: State) -> u64 {
+    (s.game.interval_ms() - auto_done_ms(s) + 999) / 1000
+}
+
+/// Fração da contagem do lançador, de 0 a 1.
+pub fn auto_share(s: State) -> f32 {
+    auto_done_ms(s).to_f32() / s.game.interval_ms().to_f32()
+}
+
+/// Barra fina e o texto de contagem embaixo do botão, só com o lançador.
+fn launcher_progress(mut v: ui.View<Msg>, s: State) {
+    // Trilho em texto-muted meio apagado: aparece sobre o feltro, sem competir com o preenchimento.
+    let track = v.style(ui.Style { bg: .Some(muted()), radius: 4.0, opacity: 0.4 })
+    let fill = v.style(ui.Style { bg: .Some(brass()), radius: 4.0 })
+    let width = AUTO_BAR_PT
+    v.col("auto", ui.Box { w: ui.Sizing.Hug, gap: 4.0, align: .Center }) { mut v =>
+        v.stack("auto-bar", ui.Box { w: ui.Sizing.Fixed { pt: width }, h: ui.Sizing.Fixed { pt: 4.0 } }) { mut v =>
+            v.rect("auto-track", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill, style: track })
+            v.rect("auto-fill", ui.Box { w: ui.Sizing.Fixed { pt: width * auto_share(s) }, h: ui.Sizing.Fill, style: fill })
+        }
+        label(mut v, "auto-label", "Automático em ${auto_seconds_left(s)}s", body(14.0), muted())
+    }
 }
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
@@ -26,7 +59,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     v.col("table", ui.Box { h: .Fill, gap: 12.0, align: .Center, justify: .Center, style: table }) { mut v =>
         // O saldo não entrega o resultado com o dado no ar; depois conta até ele.
         v.col("balance", ui.Box { align: .Center }) { mut v =>
-            label(mut v, "coins", "${shown_coins(s)}", display(61.0), brass())
+            label(mut v, "coins", money(shown_coins(s)), display(61.0), brass())
             label(mut v, "unit", "moedas", body(16.0), muted())
         }
 
@@ -48,7 +81,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             if s.game.last is .Some(_) {
                 if !rolling {
                     v.rect("rise", ui.Box { h: ui.Sizing.Fixed { pt: gain_drop(s) } })
-                    label(mut v, "gain", "+${s.game.last_payout}", display(31.0), text_color())
+                    label(mut v, "gain", "+${money(s.game.last_payout)}", display(31.0), text_color())
                 }
             } else {
                 label(mut v, "empty", "Role para ganhar moedas", body(20.0), muted())
@@ -69,6 +102,10 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             opacity: if s.game.cooldown_ms > 0 { BUSY_OPACITY } else { 1.0 }
         })
         v.button_styled("roll", "Rolar", button, .Roll)
+        // Altura reservada: a barra aparecer não empurra o saldo e o botão.
+        v.col("auto-slot", ui.Box { h: ui.Sizing.Fixed { pt: AUTO_SLOT_PT }, align: .Center }) { mut v =>
+            if s.game.launcher > 0 { launcher_progress(mut v, s) }
+        }
         v.key(ui.KeyIn.Space, ui.Mods {}, .Roll)
         v.key(ui.KeyIn.Char { ch: 'm' }, ui.Mods {}, .Mute)
 

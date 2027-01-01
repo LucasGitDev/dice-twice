@@ -1,0 +1,132 @@
+namespace gui
+
+priv fn shop_only(s: State, mut v: ui.View<Msg>) {
+    draw_shop(s, mut v)
+}
+
+test "Tab e Enter no teclado compram o lancador disponivel" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        s.game.coins = 300
+        let w = ui.Scene.open<Msg>(512, 340.0, 720.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, shop_only)
+        w.input_with(mut s, .Key { key: .Tab }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        w.input_with(mut s, .Key { key: .Enter }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        assert s.game.launcher == 1
+        assert s.game.coins == 0
+    }
+}
+
+test "linha indisponivel nao compra ao ativar" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        s.game.coins = 10
+        let w = ui.Scene.open<Msg>(512, 340.0, 720.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, shop_only)
+        w.input_with(mut s, .Key { key: .Tab }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        w.input_with(mut s, .Key { key: .Enter }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        assert s.game.launcher == 0
+        assert s.game.coins == 10
+    }
+}
+
+test "velocidade trancada sem lancador nao recebe foco" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        s.game.coins = 1000000
+        let w = ui.Scene.open<Msg>(512, 340.0, 720.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, shop_only)
+        // Ordem de foco: lançador, velocidade (trancada, pulada), dado extra.
+        w.input_with(mut s, .Key { key: .Tab }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        w.input_with(mut s, .Key { key: .Tab }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        w.input_with(mut s, .Key { key: .Enter }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        assert s.game.speed == 0
+        assert s.game.dice == 2
+    }
+}
+
+priv fn tela_toda(s: State, mut v: ui.View<Msg>) {
+    v.row("raiz", ui.Box { h: ui.Sizing.Fill }) { mut v =>
+        draw(s, mut v)
+        draw_shop(s, mut v)
+    }
+}
+
+test "espaco com linha da loja focada continua rolando" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        s.game.coins = 300
+        let w = ui.Scene.open<Msg>(1024, 1040.0, 720.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, tela_toda)
+        // Foco: botão Rolar, depois o lançador.
+        w.input_with(mut s, .Key { key: .Tab }, tela_toda, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        w.input_with(mut s, .Key { key: .Tab }, tela_toda, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        w.input_with(mut s, .Key { key: .Space }, tela_toda, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        assert s.game.rolls == 1
+        assert s.game.launcher == 0
+    }
+}
+
+test "clique no texto da linha do lancador compra" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        s.game.coins = 300
+        let w = ui.Scene.open<Msg>(512, 340.0, 720.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, shop_only)
+        // Ponto sobre o nome "Lançador", que é texto por cima do botão.
+        w.input_with(mut s, .Down { x: 60.0, y: 100.0 }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        w.input_with(mut s, .Up { x: 60.0, y: 100.0 }, shop_only, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        assert s.game.launcher == 1
+        assert s.game.coins == 0
+    }
+}
+
+test "valores em moedas tem separador de milhar" {
+    assert money(0) == "0"
+    assert money(999) == "999"
+    assert money(1000) == "1.000"
+    assert money(1005) == "1.005"
+    assert money(12345) == "12.345"
+    assert money(1000000) == "1.000.000"
+}

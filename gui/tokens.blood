@@ -3,6 +3,7 @@ namespace gui
 // Valores do DESIGN.md. Mudou lá, muda aqui.
 
 fn felt() -> ui.Color { ui.Color.srgb(18, 53, 42, 1.0) }
+fn felt_deep() -> ui.Color { ui.Color.srgb(12, 37, 29, 1.0) }
 fn felt_raised() -> ui.Color { ui.Color.srgb(28, 73, 57, 1.0) }
 fn ivory() -> ui.Color { ui.Color.srgb(242, 235, 221, 1.0) }
 fn ink() -> ui.Color { ui.Color.srgb(23, 33, 29, 1.0) }

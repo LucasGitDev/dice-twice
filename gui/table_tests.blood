@@ -20,3 +20,18 @@ test "6 sozinho e iguais sao especiais" {
     assert is_special(dice.Roll { faces: [2, 2, 0], count: 2 })
     assert !is_special(dice.Roll { faces: [6, 5, 0], count: 2 })
 }
+
+test "contagem do lancador arredonda para cima e nao passa do intervalo" {
+    let s = State {}
+    s.game.launcher = 1
+    s.game.auto_ms = 2500
+    assert auto_seconds_left(s) == 8
+    assert auto_share(s) == 0.25
+    // Velocidade subiu e o intervalo caiu para 7 s com 8 s já contados: nada de subtrair abaixo de zero.
+    s.game.speed = 1
+    s.game.auto_ms = 8000
+    assert auto_done_ms(s) == 7000
+    // Zero segundos: a rolagem sai no próximo tique.
+    assert auto_seconds_left(s) == 0
+    assert auto_share(s) == 1.0
+}

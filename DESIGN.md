@@ -6,7 +6,8 @@ Mesa de feltro: escura, tátil, sem neon de cassino. Os valores abaixo vivem em 
 | Token | Valor | Uso |
 |---|---|---|
 | felt | #12352A | fundo |
-| felt-raised | #1C4939 | trilho da barra |
+| felt-deep | #0C251D | painel da loja |
+| felt-raised | #1C4939 | trilho da barra; linha da loja no hover |
 | ivory | #F2EBDD | face do dado |
 | ink | #17211D | pips e texto sobre claro |
 | text | #EDF3EF | texto sobre feltro |
@@ -24,10 +25,17 @@ Mesa de feltro: escura, tátil, sem neon de cassino. Os valores abaixo vivem em 
 ## Espaço e raio
 - Base 4: 8 12 16 24 32. Raio: 4 (barra), 12 (botão), 24 (dado).
 
+## Relógio
+16 ms só enquanto a animação roda; parado e com lançador, tiques de 100 ms. Cada tique
+credita exatamente o seu intervalo, no jogo e na animação.
+
 ## Elevação e estados
 - Sombra do dado: blur 24, dy 8, alpha 0.35. Dado vazio: opacidade 0.35.
 - Botão durante a espera entre rolagens: opacidade 0.6.
 - Foco e pressionado no botão: fundo brass-press, anel de 2pt em `text`.
+- Loja: linha disponível tem borda brass de 2pt e preço em brass; hover troca o fundo por
+  felt-raised; pressionada ou com foco de teclado, anel de 2pt em `text`. Linha indisponível
+  (cara, trancada ou no máximo) fica em `text-muted`, sem resposta ao clique.
 
 ## Motion
 Cada trecho dura menos de 300 ms, sempre desacelerando.
@@ -39,3 +47,4 @@ Cada trecho dura menos de 300 ms, sempre desacelerando.
 ## Som
 Sintetizado em `gui/sound.blood`: madeira batendo enquanto rola, baque ao parar;
 6 sozinho soma um sino; iguais somam dois; dois ou mais 6 somam a caixa registradora. Tecla M silencia.
+Compra: dois tinidos curtos (`Cue.Buy`).
