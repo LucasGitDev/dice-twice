@@ -1,0 +1,65 @@
+namespace gui
+
+@derive(Copy, Eq, Show)
+pub enum Msg { Roll, Tick, Frame, Mute }
+
+@derive(Copy)
+pub struct State {
+    last: Option<dice.Roll> = Option.None
+    rolls: u64 = 0
+    waited_ms: u64 = 0
+    failed: bool = false
+    anim_ms: u64 = ANIM_MS
+    muted: bool = false
+}
+
+/// De quanto em quanto tempo a janela manda `.Tick`.
+const TICK_MS: u64 = 100
+
+fn auto_interval_ms() -> u64 {
+    dice.AUTO_INTERVAL_NS / 1_000_000
+}
+
+fn roll_now(mut s: State) needs { std.sys.Random } {
+    try {
+        s.last = .Some(dice.roll()?)
+        s.rolls += 1
+        s.anim_ms = 0
+        s.failed = false
+    } catch {
+        std.os.Errno { .. } => s.failed = true,
+    }
+}
+
+/// Aplica uma mensagem ao estado. Não sabe nada sobre desenho.
+pub fn apply(mut s: State, msg: Msg) needs { std.sys.Random } {
+    match msg {
+        .Roll => {
+            s.waited_ms = 0
+            roll_now(mut s)
+        },
+        .Frame => s.anim_ms = std.num.min<u64>(s.anim_ms + FRAME_MS, ANIM_MS),
+        .Mute => s.muted = !s.muted,
+        .Tick => {
+            s.waited_ms += TICK_MS
+            if s.waited_ms >= auto_interval_ms() {
+                s.waited_ms = 0
+                roll_now(mut s)
+            }
+        },
+    }
+}
+
+/// Quanto do intervalo automático já passou, de 0 a 1.
+pub fn progress(s: State) -> f32 {
+    s.waited_ms.to_f32() / auto_interval_ms().to_f32()
+}
+
+/// Quais das 9 casas (3x3, linha a linha) têm um ponto.
+pub fn pips(face: u64) -> [bool; 9] {
+    let corners = face >= 4
+    let diagonal = face >= 2
+    let center = face == 1 || face == 3 || face == 5
+    let middle = face == 6
+    [corners, false, diagonal, middle, center, middle, diagonal, false, corners]
+}

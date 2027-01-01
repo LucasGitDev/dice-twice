@@ -1,0 +1,25 @@
+namespace gui
+
+// Valores do DESIGN.md. Mudou lá, muda aqui.
+
+fn felt() -> ui.Color { ui.Color.srgb(18, 53, 42, 1.0) }
+fn felt_raised() -> ui.Color { ui.Color.srgb(28, 73, 57, 1.0) }
+fn ivory() -> ui.Color { ui.Color.srgb(242, 235, 221, 1.0) }
+fn ink() -> ui.Color { ui.Color.srgb(23, 33, 29, 1.0) }
+fn text_color() -> ui.Color { ui.Color.srgb(237, 243, 239, 1.0) }
+fn muted() -> ui.Color { ui.Color.srgb(169, 194, 181, 1.0) }
+fn brass() -> ui.Color { ui.Color.srgb(224, 174, 69, 1.0) }
+fn brass_hover() -> ui.Color { ui.Color.srgb(237, 192, 102, 1.0) }
+fn brass_press() -> ui.Color { ui.Color.srgb(199, 148, 47, 1.0) }
+fn danger() -> ui.Color { ui.Color.srgb(242, 160, 140, 1.0) }
+
+const FONT_DISPLAY: u8 = 16
+const FONT_TEXT: u8 = 17
+
+fn display(size_pt: f32) -> ui.Font {
+    ui.Font { face: FONT_DISPLAY, size_pt, explicit_face: true }
+}
+
+fn body(size_pt: f32) -> ui.Font {
+    ui.Font { face: FONT_TEXT, size_pt, explicit_face: true }
+}

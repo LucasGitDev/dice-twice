@@ -11,6 +11,10 @@ pub fn Roll.total(r: Roll) -> u64 {
     r.first + r.second
 }
 
+pub fn Roll.is_pair(r: Roll) -> bool {
+    r.first == r.second
+}
+
 pub fn roll() -> Roll needs { std.sys.Random } fails { std.os.Errno } {
     Roll { first: roll_die()?, second: roll_die()? }
 }

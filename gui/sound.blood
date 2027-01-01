@@ -1,0 +1,63 @@
+namespace gui
+
+@derive(Copy, Eq, Show)
+pub enum Cue { Plain, Pair, DoubleSix }
+
+pub fn cue_for(r: dice.Roll) -> Cue {
+    if !r.is_pair() {
+        .Plain
+    } else if r.first == 6 {
+        .DoubleSix
+    } else {
+        .Pair
+    }
+}
+
+/// Sintetiza um efeito: madeira enquanto os dados rolam, baque quando param.
+fn synth(cue: Cue) -> audio.Buffer {
+    let track = audio.sfx.Track.new(audio.ms_to_ns(1200.0), audio.SR)
+    track.clack(0, 7, 260.0, 0.0, 0.7)
+    track.stamp_thunk(audio.ms_to_ns(280.0), 0.0, 0.8)
+    if !(cue is .Plain) {
+        track.chime(audio.ms_to_ns(320.0), 660.0, 300.0, 0.3, -0.2, 0.5)
+        track.chime(audio.ms_to_ns(430.0), 990.0, 420.0, 0.3, 0.2, 0.5)
+    }
+    if cue is .DoubleSix {
+        track.cha_ching(audio.ms_to_ns(560.0), 0.7)
+    }
+    track.master_clean(-18.0, -1.5)
+}
+
+fn sound_path(dir: str, cue: Cue) -> str {
+    "$dir/$cue.wav"
+}
+
+/// Grava os efeitos em arquivos temporários e devolve a pasta.
+/// Sem som o jogo continua: só avisa no terminal.
+pub fn write_sounds() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let dir = "${std.sys.temp_dir()}/dice-twice"
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        let cues: [Cue; 3] = [.Plain, .Pair, .DoubleSix]
+        for i in 0..3 {
+            std.sys.Fs.write(sound_path(dir, cues[i]), audio.encode_wav_i16(synth(cues[i]))?)?
+        }
+    } catch {
+        std.sys.IoError { .. } | audio.Error { .. } => std.sys.Stdio.eprintln("som indisponível"),
+    }
+    dir
+}
+
+/// Toca sem travar a janela: o shell solta o `afplay` em segundo plano e sai.
+pub fn play(dir: str, cue: Cue) needs { std.sys.Process, std.sys.Stdio } {
+    let command = std.sys.command("/bin/sh")
+    std.sys.arg(mut command, "-c")
+    std.sys.arg(mut command, "afplay \"$$1\" >/dev/null 2>&1 &")
+    std.sys.arg(mut command, "sh")
+    std.sys.arg(mut command, sound_path(dir, cue))
+    try {
+        let _ = std.sys.Process.run(command)?
+    } catch {
+        std.sys.IoError { .. } | std.sys.Nonzero { .. } => std.sys.Stdio.eprintln("falha ao tocar som"),
+    }
+}
