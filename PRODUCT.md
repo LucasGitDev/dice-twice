@@ -5,7 +5,19 @@
 
 ## Problema → Valor
 - Jogo de dados estilo tycoon: rolar é grátis, o resultado é a recompensa.
-- Hoje: rolagem manual e lançador automático. Depois: moedas e upgrades.
+
+## Regras
+- Pagamento: cada grupo de faces iguais paga `face × quantidade² × 10`.
+- Começa com 1 dado, sem lançador; até 3 dados. Espera de 0,5 s entre rolagens manuais.
+- Melhorias: lançador; velocidade (7, 5, 3, 2, 1 s); dado extra; viciar (vale para todos);
+  "N paga mais" (uma por face, +25% por nível, 5 níveis).
+
+## Fases
+1. Um dado e moedas. (feito)
+2. Loja: lançador e velocidade.
+3. Dados extras.
+4. Viciar e bônus por face.
+5. Salvar progresso.
 
 ## Tom de voz
 - Direto, em português. Sem hype, sem jargão de cassino.

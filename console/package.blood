@@ -1,7 +1,0 @@
-Package {
-    name: "console"
-    version: "0.1.0"
-    entry: "console.main"
-    caps: [.Clock, .Net, .Random, .Stdio]
-    deps: [Dep { name: "dice", caps: [.Random] }]
-}

@@ -1,0 +1,59 @@
+namespace gui
+
+const DIE: f32 = 144.0
+const CELL: f32 = 32.0
+const PIP: f32 = 24.0
+const LIFT: f32 = 40.0
+const SHADOW_BLUR: f32 = 24.0
+const SHADOW_DY: f32 = 8.0
+const SHADOW_ALPHA: f32 = 0.35
+const EMPTY_OPACITY: f32 = 0.35
+const HIGHLIGHT_BORDER: f32 = 4.0
+
+/// Quais das 9 casas (3x3, linha a linha) têm um ponto.
+pub fn pips(face: u64) -> [bool; 9] {
+    let corners = face >= 4
+    let diagonal = face >= 2
+    let center = face == 1 || face == 3 || face == 5
+    let middle = face == 6
+    [corners, false, diagonal, middle, center, middle, diagonal, false, corners]
+}
+
+/// Um dado. Sem rolagem ainda (`face == 0`), mostra a face em branco e apagada.
+fn die(mut v: ui.View<Msg>, face: u64, scale: f32, highlight: bool) {
+    let body_style = v.style(ui.Style {
+        bg: .Some(ivory())
+        radius: 24.0
+        pad: ui.Insets.all(24.0)
+        scale
+        border_w: if highlight { HIGHLIGHT_BORDER } else { 0.0 }
+        border: .Some(brass())
+        opacity: if face == 0 { EMPTY_OPACITY } else { 1.0 }
+        shadow_blur: SHADOW_BLUR
+        shadow_dy: SHADOW_DY
+        shadow_alpha: SHADOW_ALPHA
+    })
+    let pip_style = v.style(ui.Style { bg: .Some(ink()), radius: PIP / 2.0 })
+    let dots = pips(face)
+    v.col("die", ui.Box { w: ui.Sizing.Fixed { pt: DIE }, h: ui.Sizing.Fixed { pt: DIE }, style: body_style }) { mut v =>
+        for row in 0..3u64 {
+            v.row_ix(row, ui.Box { w: ui.Sizing.Hug }) { mut v =>
+                for column in 0..3u64 {
+                    v.col_ix(column, ui.Box { w: ui.Sizing.Fixed { pt: CELL }, h: ui.Sizing.Fixed { pt: CELL }, align: .Center, justify: .Center }) { mut v =>
+                        if dots[row * 3 + column] {
+                            v.rect("pip", ui.Box { w: ui.Sizing.Fixed { pt: PIP }, h: ui.Sizing.Fixed { pt: PIP }, style: pip_style })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Reserva o espaço do salto: o dado sobe dentro dele sem empurrar o resto.
+fn die_slot(mut v: ui.View<Msg>, index: u64, face: u64, scale: f32, hop: f32, highlight: bool) {
+    v.col_ix(index, ui.Box { w: ui.Sizing.Fixed { pt: DIE }, h: ui.Sizing.Fixed { pt: DIE + LIFT } }) { mut v =>
+        v.rect("air", ui.Box { w: ui.Sizing.Fixed { pt: DIE }, h: ui.Sizing.Fixed { pt: LIFT - hop } })
+        die(mut v, face, scale, highlight)
+    }
+}

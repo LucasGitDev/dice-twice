@@ -5,8 +5,7 @@ enum Win { Main }
 
 fn window(s: State, mut sh: ui.app.Shell<Win, Msg>) {
     sh.window(.Main, "Dice Twice", 720.0, 700.0)
-    sh.every("tick", std.time.millis(TICK_MS.to_i64()), .Tick)
-    // O relógio rápido só existe enquanto há animação.
+    // O relógio só existe enquanto há animação: parado não gasta quadro.
     if s.anim_ms < ANIM_MS {
         sh.every("frame", std.time.millis(FRAME_MS.to_i64()), .Frame)
     }
@@ -25,10 +24,8 @@ pub fn main() {
         app.font(FONT_TEXT, "AvenirNext-DemiBold")
         let state = State {}
         while app.next(mut state, window, render, { (mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) -> () => {
-            let before = s.rolls
-            apply(mut s, msg)
-            if s.rolls != before && !s.muted {
-                if s.last is .Some(r) { play(sounds, cue_for(r)) }
+            if update(mut s, msg) is .Some(.Rolled { roll, .. }) {
+                if !s.muted { play(sounds, cue_for(roll)) }
             }
         } }) {}
     }

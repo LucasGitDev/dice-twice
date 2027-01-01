@@ -1,0 +1,23 @@
+namespace dice
+
+test "rolar paga as moedas e informa o evento" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        let event = g.apply(.Roll)
+        assert event is .Some(.Rolled { .. })
+        assert g.rolls == 1
+        if g.last is .Some(r) { assert g.coins == payout(r) }
+    }
+}
+
+test "durante a espera a rolagem e ignorada" {
+    provide { std.sys.Random.Fixed } {
+        let g = Game {}
+        let _ = g.apply(.Roll)
+        assert g.apply(.Roll).is_none()
+        assert g.rolls == 1
+        let _ = g.apply(.Tick { ms: ROLL_COOLDOWN_MS })
+        assert g.apply(.Roll).is_some()
+        assert g.rolls == 2
+    }
+}

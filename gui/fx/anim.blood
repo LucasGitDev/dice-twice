@@ -6,6 +6,7 @@ const FRAME_MS: u64 = 16
 const TUMBLE_MS: u64 = 280
 const POP_MS: u64 = 200
 const ANIM_MS: u64 = 560
+const GAIN_RISE: f32 = 24.0
 
 pub fn tumbling(s: State) -> bool {
     s.anim_ms < TUMBLE_MS
@@ -20,7 +21,7 @@ fn left(s: State, from: u64, len: u64) -> f32 {
 
 /// Face passageira mostrada enquanto o dado rola.
 pub fn tumble_face(s: State, die: u64) -> u64 {
-    (s.rolls * 7 + s.anim_ms / 48 * 5 + die * 3) % 6 + 1
+    (s.game.rolls * 7 + s.anim_ms / 48 * 5 + die * 3) % 6 + 1
 }
 
 /// Altura do salto em pontos: uma parábola. O segundo dado sobe um pouco menos.
@@ -31,14 +32,20 @@ pub fn hop(s: State, die: u64) -> f32 {
     height * 4.0 * p * (1.0 - p)
 }
 
-pub fn die_scale(s: State, pair: bool) -> f32 {
-    let jump: f32 = if pair { 0.16 } else { -0.08 }
+pub fn die_scale(s: State, special: bool) -> f32 {
+    let jump: f32 = if special { 0.16 } else { -0.08 }
     // No ar o dado cresce junto com a altura; o estalo vem só no impacto.
     1.0 + 0.15 * hop(s, 0) / LIFT + jump * left(s, TUMBLE_MS, POP_MS)
 }
 
-pub fn total_scale(s: State) -> f32 {
-    1.0 + 0.25 * left(s, TUMBLE_MS, POP_MS)
+/// Quanto do ganho ainda não entrou no saldo (1 → 0): o número conta até o valor novo.
+pub fn pending_share(s: State) -> f32 {
+    if tumbling(s) { 1.0 } else { left(s, TUMBLE_MS, POP_MS) }
+}
+
+/// Quantos pontos abaixo do lugar o ganho ainda está. Texto escalado borra ou troca de fonte.
+pub fn gain_drop(s: State) -> f32 {
+    GAIN_RISE * left(s, TUMBLE_MS, POP_MS)
 }
 
 pub fn flash(s: State) -> f32 {

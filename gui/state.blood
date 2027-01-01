@@ -1,65 +1,38 @@
 namespace gui
 
 @derive(Copy, Eq, Show)
-pub enum Msg { Roll, Tick, Frame, Mute }
+pub enum Msg { Roll, Frame, Mute }
 
-@derive(Copy)
+/// Estado da janela: o jogo mais o que é só de apresentação.
 pub struct State {
-    last: Option<dice.Roll> = Option.None
-    rolls: u64 = 0
-    waited_ms: u64 = 0
-    failed: bool = false
+    game: dice.Game = dice.Game {}
     anim_ms: u64 = ANIM_MS
     muted: bool = false
+    failed: bool = false
 }
 
-/// De quanto em quanto tempo a janela manda `.Tick`.
-const TICK_MS: u64 = 100
-
-fn auto_interval_ms() -> u64 {
-    dice.AUTO_INTERVAL_NS / 1_000_000
-}
-
-fn roll_now(mut s: State) needs { std.sys.Random } {
-    try {
-        s.last = .Some(dice.roll()?)
-        s.rolls += 1
-        s.anim_ms = 0
-        s.failed = false
-    } catch {
-        std.os.Errno { .. } => s.failed = true,
-    }
-}
-
-/// Aplica uma mensagem ao estado. Não sabe nada sobre desenho.
-pub fn apply(mut s: State, msg: Msg) needs { std.sys.Random } {
+/// Traduz a mensagem em comando do jogo e devolve o que aconteceu.
+pub fn update(mut s: State, msg: Msg) -> Option<dice.Event> needs { std.sys.Random } {
     match msg {
         .Roll => {
-            s.waited_ms = 0
-            roll_now(mut s)
-        },
-        .Frame => s.anim_ms = std.num.min<u64>(s.anim_ms + FRAME_MS, ANIM_MS),
-        .Mute => s.muted = !s.muted,
-        .Tick => {
-            s.waited_ms += TICK_MS
-            if s.waited_ms >= auto_interval_ms() {
-                s.waited_ms = 0
-                roll_now(mut s)
+            let event = s.game.apply(.Roll)
+            match event {
+                .Some(.Rolled { .. }) => {
+                    s.anim_ms = 0
+                    s.failed = false
+                },
+                .Some(.RollFailed) => s.failed = true,
+                .None => {},
             }
+            event
+        },
+        .Frame => {
+            s.anim_ms = std.num.min<u64>(s.anim_ms + FRAME_MS, ANIM_MS)
+            s.game.apply(.Tick { ms: FRAME_MS })
+        },
+        .Mute => {
+            s.muted = !s.muted
+            .None
         },
     }
-}
-
-/// Quanto do intervalo automático já passou, de 0 a 1.
-pub fn progress(s: State) -> f32 {
-    s.waited_ms.to_f32() / auto_interval_ms().to_f32()
-}
-
-/// Quais das 9 casas (3x3, linha a linha) têm um ponto.
-pub fn pips(face: u64) -> [bool; 9] {
-    let corners = face >= 4
-    let diagonal = face >= 2
-    let center = face == 1 || face == 3 || face == 5
-    let middle = face == 6
-    [corners, false, diagonal, middle, center, middle, diagonal, false, corners]
 }

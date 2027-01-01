@@ -1,6 +1,0 @@
-namespace console
-
-test "describe mostra dados e total" {
-    let r = dice.Roll { first: 2, second: 5 }
-    assert describe(r) == "dado 1: 2\ndado 2: 5\ntotal: 7\n"
-}

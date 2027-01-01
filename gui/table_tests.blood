@@ -1,0 +1,22 @@
+namespace gui
+
+test "espaco rola sem nada focado" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        let w = ui.Scene.open<Msg>(256, 720.0, 700.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+        w.input_with(mut s, .Key { key: .Space }, draw, { (mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> => {
+            let _ = update(mut s, msg)
+            move cmds
+        } })
+        assert s.game.rolls == 1
+    }
+}
+
+test "6 sozinho e iguais sao especiais" {
+    assert is_special(dice.Roll { faces: [6, 0, 0], count: 1 })
+    assert !is_special(dice.Roll { faces: [5, 0, 0], count: 1 })
+    assert is_special(dice.Roll { faces: [2, 2, 0], count: 2 })
+    assert !is_special(dice.Roll { faces: [6, 5, 0], count: 2 })
+}

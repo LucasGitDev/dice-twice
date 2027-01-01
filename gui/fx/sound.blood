@@ -1,15 +1,15 @@
 namespace gui
 
 @derive(Copy, Eq, Show)
-pub enum Cue { Plain, Pair, DoubleSix }
+pub enum Cue { Plain, High, Group, Jackpot }
 
 pub fn cue_for(r: dice.Roll) -> Cue {
-    if !r.is_pair() {
-        .Plain
-    } else if r.first == 6 {
-        .DoubleSix
+    if r.largest_group() >= 2 {
+        if r.count_of(6) >= 2 { .Jackpot } else { .Group }
+    } else if is_special(r) {
+        .High
     } else {
-        .Pair
+        .Plain
     }
 }
 
@@ -18,11 +18,14 @@ fn synth(cue: Cue) -> audio.Buffer {
     let track = audio.sfx.Track.new(audio.ms_to_ns(1200.0), audio.SR)
     track.clack(0, 7, 260.0, 0.0, 0.7)
     track.stamp_thunk(audio.ms_to_ns(280.0), 0.0, 0.8)
-    if !(cue is .Plain) {
+    if cue is .High {
+        track.chime(audio.ms_to_ns(320.0), 880.0, 300.0, 0.3, 0.0, 0.5)
+    }
+    if cue is .Group | .Jackpot {
         track.chime(audio.ms_to_ns(320.0), 660.0, 300.0, 0.3, -0.2, 0.5)
         track.chime(audio.ms_to_ns(430.0), 990.0, 420.0, 0.3, 0.2, 0.5)
     }
-    if cue is .DoubleSix {
+    if cue is .Jackpot {
         track.cha_ching(audio.ms_to_ns(560.0), 0.7)
     }
     track.master_clean(-18.0, -1.5)
@@ -38,8 +41,8 @@ pub fn write_sounds() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let dir = "${std.sys.temp_dir()}/dice-twice"
     try {
         std.sys.Fs.make_dir_all(dir)?
-        let cues: [Cue; 3] = [.Plain, .Pair, .DoubleSix]
-        for i in 0..3 {
+        let cues: [Cue; 4] = [.Plain, .High, .Group, .Jackpot]
+        for i in 0..4 {
             std.sys.Fs.write(sound_path(dir, cues[i]), audio.encode_wav_i16(synth(cues[i]))?)?
         }
     } catch {

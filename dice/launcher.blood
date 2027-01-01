@@ -1,4 +1,0 @@
-namespace dice
-
-/// Tempo entre rolagens do lançador automático. Upgrades vão diminuir isso.
-pub const AUTO_INTERVAL_NS: u64 = 10_000_000_000

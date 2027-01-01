@@ -1,0 +1,51 @@
+namespace dice
+
+/// Espera entre rolagens manuais, para segurar a tecla não imprimir moeda.
+pub const ROLL_COOLDOWN_MS: u64 = 500
+
+/// Todo o estado do jogo. Nenhuma tela é necessária para jogar.
+pub struct Game {
+    pub coins: u64 = 0
+    pub dice: u64 = 1
+    pub rolls: u64 = 0
+    pub cooldown_ms: u64 = 0
+    pub last: Option<Roll> = Option.None
+}
+
+/// O que o jogador (ou o relógio) pede.
+@derive(Copy)
+pub enum Command {
+    Roll
+    Tick { ms: u64 }
+}
+
+/// O que aconteceu, para quem quiser animar ou tocar som.
+@derive(Copy)
+pub enum Event {
+    Rolled { roll: Roll, payout: u64 }
+    RollFailed
+}
+
+/// Única porta de entrada para mudar o jogo.
+pub fn Game.apply(mut g: Game, command: Command) -> Option<Event> needs { std.sys.Random } {
+    match command {
+        .Tick { ms } => {
+            g.cooldown_ms -= std.num.min<u64>(ms, g.cooldown_ms)
+            .None
+        },
+        .Roll => {
+            if g.cooldown_ms > 0 { return .None }
+            try {
+                let r = roll(g.dice)?
+                let coins = payout(r)
+                g.coins += coins
+                g.rolls += 1
+                g.cooldown_ms = ROLL_COOLDOWN_MS
+                g.last = .Some(r)
+                .Some(Event.Rolled { roll: r, payout: coins })
+            } catch {
+                std.os.Errno { .. } => .Some(Event.RollFailed),
+            }
+        },
+    }
+}

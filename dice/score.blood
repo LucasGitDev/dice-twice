@@ -1,0 +1,14 @@
+namespace dice
+
+/// Multiplicador base: deixa espaço para bônus percentuais sem arredondar pra zero.
+const COIN_BASE: u64 = 10
+
+/// Cada grupo de faces iguais paga `face × quantidade² × 10`.
+pub fn payout(r: Roll) -> u64 {
+    let coins: u64 = 0
+    for face in 1..=6 {
+        let n = r.count_of(face)
+        coins += face * n * n * COIN_BASE
+    }
+    coins
+}

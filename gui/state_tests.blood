@@ -1,34 +1,19 @@
 namespace gui
 
-test "rolagem manual rola na hora e zera o relogio" {
+test "rolar comeca a animacao" {
     provide { std.sys.Random.Fixed } {
         let s = State {}
-        apply(mut s, .Tick)
-        apply(mut s, .Roll)
-        assert s.rolls == 1
-        assert s.waited_ms == 0
-        assert s.last.is_some()
+        assert update(mut s, .Roll).is_some()
+        assert s.anim_ms == 0
     }
 }
 
-test "rola sozinho quando o intervalo vence" {
+test "quadros liberam a proxima rolagem antes da animacao acabar" {
     provide { std.sys.Random.Fixed } {
         let s = State {}
-        for _ in 0..99 { apply(mut s, .Tick) }
-        assert s.rolls == 0
-        apply(mut s, .Tick)
-        assert s.rolls == 1
-        assert s.waited_ms == 0
-    }
-}
-
-test "cada face tem o numero certo de pontos" {
-    for face in 1..=6 {
-        let dots = pips(face)
-        let n: u64 = 0
-        for i in 0..9 {
-            if dots[i] { n += 1 }
-        }
-        assert n == face
+        let _ = update(mut s, .Roll)
+        while s.anim_ms < ANIM_MS { let _ = update(mut s, .Frame) }
+        assert s.game.cooldown_ms == 0
+        assert update(mut s, .Roll).is_some()
     }
 }

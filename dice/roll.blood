@@ -1,20 +1,40 @@
 namespace dice
 
-/// Uma jogada de dois dados.
+pub const MAX_DICE: u64 = 3
+
+/// Uma jogada de 1 a `MAX_DICE` dados. Só as primeiras `count` faces valem.
 @derive(Copy)
 pub struct Roll {
-    pub first: u64
-    pub second: u64
+    pub faces: [u64; 3] = [0, 0, 0]
+    pub count: u64 = 0
+}
+
+/// Quantos dados mostraram `face`.
+pub fn Roll.count_of(r: Roll, face: u64) -> u64 {
+    let n: u64 = 0
+    for i in 0..r.count {
+        if r.faces[i] == face { n += 1 }
+    }
+    n
+}
+
+/// Tamanho do maior grupo de faces iguais.
+pub fn Roll.largest_group(r: Roll) -> u64 {
+    let best: u64 = 0
+    for face in 1..=6 {
+        best = std.num.max<u64>(best, r.count_of(face))
+    }
+    best
 }
 
 pub fn Roll.total(r: Roll) -> u64 {
-    r.first + r.second
+    let sum: u64 = 0
+    for i in 0..r.count { sum += r.faces[i] }
+    sum
 }
 
-pub fn Roll.is_pair(r: Roll) -> bool {
-    r.first == r.second
-}
-
-pub fn roll() -> Roll needs { std.sys.Random } fails { std.os.Errno } {
-    Roll { first: roll_die()?, second: roll_die()? }
+pub fn roll(count: u64) -> Roll needs { std.sys.Random } fails { std.os.Errno } requires count <= MAX_DICE {
+    let r = Roll { count }
+    for i in 0..count { r.faces[i] = roll_die()? }
+    r
 }

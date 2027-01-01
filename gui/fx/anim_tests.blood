@@ -1,0 +1,23 @@
+namespace gui
+
+test "animacao termina em repouso" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        let _ = update(mut s, .Roll)
+        assert tumbling(s)
+        for _ in 0..40 { let _ = update(mut s, .Frame) }
+        assert s.anim_ms == ANIM_MS
+        assert !tumbling(s)
+        assert hop(s, 0) == 0.0
+        assert die_scale(s, true) == 1.0
+        assert gain_drop(s) == 0.0
+        assert pending_share(s) == 0.0
+    }
+}
+
+test "cada resultado tem seu som" {
+    assert cue_for(dice.Roll { faces: [2, 0, 0], count: 1 }) == Cue.Plain
+    assert cue_for(dice.Roll { faces: [6, 0, 0], count: 1 }) == Cue.High
+    assert cue_for(dice.Roll { faces: [3, 3, 0], count: 2 }) == Cue.Group
+    assert cue_for(dice.Roll { faces: [6, 6, 6], count: 3 }) == Cue.Jackpot
+}
