@@ -6,8 +6,8 @@ enum Win { Main }
 fn window(s: State, mut sh: ui.app.Shell<Win, Msg>) {
     sh.window(.Main, "Dice Twice", 720.0, 700.0)
     // O relógio existe enquanto há animação ou lançador: parado, sem lançador, não gasta quadro.
-    if s.anim_ms < ANIM_MS || s.game.launcher > 0 {
-        sh.every("frame", std.time.millis(FRAME_MS.to_i64()), .Frame)
+    if frame_ms(s) is .Some(ms) {
+        sh.every("frame", std.time.millis(ms.to_i64()), .Frame { ms })
     }
 }
 

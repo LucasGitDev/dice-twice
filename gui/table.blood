@@ -25,12 +25,8 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     let table = v.style(ui.Style { bg: .Some(background), pad: ui.Insets.all(24.0) })
     v.col("table", ui.Box { h: .Fill, gap: 12.0, align: .Center, justify: .Center, style: table }) { mut v =>
         // O saldo não entrega o resultado com o dado no ar; depois conta até ele.
-        let pending = match s.game.last {
-            .Some(_) => (s.game.last_payout.to_f32() * pending_share(s)).to_u64(),
-            .None => 0,
-        }
         v.col("balance", ui.Box { align: .Center }) { mut v =>
-            label(mut v, "coins", "${s.game.coins - pending}", display(61.0), brass())
+            label(mut v, "coins", "${shown_coins(s)}", display(61.0), brass())
             label(mut v, "unit", "moedas", body(16.0), muted())
         }
 

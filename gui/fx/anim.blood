@@ -43,6 +43,13 @@ pub fn pending_share(s: State) -> f32 {
     if tumbling(s) { 1.0 } else { left(s, TUMBLE_MS, POP_MS) }
 }
 
+/// Saldo mostrado: o que já entrou no contador. Compra durante a animação pode deixar
+/// `coins` abaixo do ganho ainda pendente, então o pendente é limitado ao saldo.
+pub fn shown_coins(s: State) -> u64 {
+    let pending = if s.game.last is .Some(_) { (s.game.last_payout.to_f32() * pending_share(s)).to_u64() } else { 0 }
+    s.game.coins - std.num.min<u64>(pending, s.game.coins)
+}
+
 /// Quantos pontos abaixo do lugar o ganho ainda está. Texto escalado borra ou troca de fonte.
 pub fn gain_drop(s: State) -> f32 {
     GAIN_RISE * left(s, TUMBLE_MS, POP_MS)

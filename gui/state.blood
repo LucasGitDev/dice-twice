@@ -1,7 +1,7 @@
 namespace gui
 
 @derive(Copy, Eq, Show)
-pub enum Msg { Roll, Frame, Mute }
+pub enum Msg { Roll, Frame { ms: u64 }, Mute, Buy { upgrade: dice.Upgrade } }
 
 /// Estado da janela: o jogo mais o que é só de apresentação.
 pub struct State {
@@ -26,6 +26,15 @@ fn show(mut s: State, event: Option<dice.Event>) -> Option<dice.Event> {
     event
 }
 
+/// Intervalo do tique sem animação, com lançador: rolagens automáticas não pedem quadro.
+pub const IDLE_TICK_MS: u64 = 100
+
+/// Intervalo do relógio, ou `None` quando nada precisa dele: animando usa quadros; ocioso
+/// com lançador, tiques de 100 ms; sem nada disso, o relógio para.
+pub fn frame_ms(s: State) -> Option<u64> {
+    if s.anim_ms < ANIM_MS { .Some(FRAME_MS) } else if s.game.launcher > 0 { .Some(IDLE_TICK_MS) } else { .None }
+}
+
 /// Traduz a mensagem em comando do jogo e devolve o que aconteceu.
 pub fn update(mut s: State, msg: Msg) -> Option<dice.Event> needs { std.sys.Random } {
     match msg {
@@ -33,11 +42,12 @@ pub fn update(mut s: State, msg: Msg) -> Option<dice.Event> needs { std.sys.Rand
             let event = s.game.apply(.Roll)
             show(mut s, event)
         },
-        .Frame => {
-            s.anim_ms = std.num.min<u64>(s.anim_ms + FRAME_MS, ANIM_MS)
-            let event = s.game.apply(.Tick { ms: FRAME_MS })
+        .Frame { ms } => {
+            s.anim_ms = std.num.min<u64>(s.anim_ms + ms, ANIM_MS)
+            let event = s.game.apply(.Tick { ms })
             show(mut s, event)
         },
+        .Buy { upgrade } => show(mut s, s.game.apply(.Buy { upgrade })),
         .Mute => {
             s.muted = !s.muted
             .None

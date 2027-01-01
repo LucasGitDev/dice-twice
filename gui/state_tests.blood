@@ -8,15 +8,15 @@ test "rolar comeca a animacao" {
     }
 }
 
-test "lancador rola sozinho nos quadros e reinicia a animacao" {
+test "lancador rola sozinho a cada 100 ms ocioso" {
     provide { std.sys.Random.Fixed } {
         let s = State {}
         s.game.launcher = 1
-        s.anim_ms = ANIM_MS
-        // 10000 ms de intervalo ÷ 16 ms por quadro = 625 quadros.
-        for _ in 0..630 { let _ = update(mut s, .Frame) }
+        // 10000 ms de intervalo ÷ 100 ms por tique = 100 tiques.
+        for _ in 0..99 { let _ = update(mut s, .Frame { ms: IDLE_TICK_MS }) }
+        assert s.game.rolls == 0
+        let _ = update(mut s, .Frame { ms: IDLE_TICK_MS })
         assert s.game.rolls == 1
-        assert s.anim_ms == 5 * FRAME_MS
     }
 }
 
@@ -24,8 +24,58 @@ test "quadros liberam a proxima rolagem antes da animacao acabar" {
     provide { std.sys.Random.Fixed } {
         let s = State {}
         let _ = update(mut s, .Roll)
-        while s.anim_ms < ANIM_MS { let _ = update(mut s, .Frame) }
+        while s.anim_ms < ANIM_MS { let _ = update(mut s, .Frame { ms: FRAME_MS }) }
         assert s.game.cooldown_ms == 0
         assert update(mut s, .Roll).is_some()
+    }
+}
+
+test "relogio so roda animando ou com lancador" {
+    let s = State {}
+    assert frame_ms(s).is_none()
+    s.anim_ms = 0
+    assert frame_ms(s) == .Some(FRAME_MS)
+    s.game.launcher = 1
+    assert frame_ms(s) == .Some(FRAME_MS)
+    s.anim_ms = ANIM_MS
+    assert frame_ms(s) == .Some(IDLE_TICK_MS)
+    s.game.launcher = 0
+    assert frame_ms(s).is_none()
+}
+
+test "cada quadro credita o tempo uma vez no jogo e na animacao" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        let _ = update(mut s, .Roll)
+        let cooldown = s.game.cooldown_ms
+        let _ = update(mut s, .Frame { ms: FRAME_MS })
+        assert s.game.cooldown_ms == cooldown - FRAME_MS
+        assert s.anim_ms == FRAME_MS
+    }
+}
+
+test "comprar lancador pela interface gasta moedas" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        s.game.coins = 300
+        assert update(mut s, .Buy { upgrade: dice.Upgrade.Launcher }).is_some()
+        assert s.game.launcher == 1
+        assert s.game.coins == 0
+    }
+}
+
+test "saldo com compra durante a animacao nao estoura" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        let _ = update(mut s, .Roll)
+        // Ganho de 400 ainda contando; a compra de 300 tira o saldo de baixo do ganho.
+        s.game.last_payout = 400
+        s.game.coins = 500
+        assert shown_coins(s) == 100
+        let _ = update(mut s, .Buy { upgrade: dice.Upgrade.Launcher })
+        assert s.game.coins == 200
+        assert shown_coins(s) == 0
+        while s.anim_ms < ANIM_MS { let _ = update(mut s, .Frame { ms: FRAME_MS }) }
+        assert shown_coins(s) == s.game.coins
     }
 }
